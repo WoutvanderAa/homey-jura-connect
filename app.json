@@ -17,7 +17,9 @@
   "category": [
     "appliances"
   ],
-  "permissions": [],
+  "permissions": [
+    "homey:wireless:ble"
+  ],
   "brandColor": "#4B3621",
   "images": {
     "small": "/assets/images/small.png",
@@ -930,6 +932,52 @@
               "value": "—"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "jura-machine-ble",
+      "name": {
+        "en": "Jura Coffee Machine (Bluetooth, prototype)",
+        "nl": "Jura Koffiemachine (Bluetooth, prototype)"
+      },
+      "class": "other",
+      "capabilities": [
+        "onoff",
+        "alarm_generic",
+        "alarm_water",
+        "alarm_beans",
+        "alarm_tray",
+        "alarm_tray_missing",
+        "alarm_outlet_missing",
+        "alarm_rear_cover_missing",
+        "jura_maintenance_cleaning",
+        "jura_maintenance_filter",
+        "jura_maintenance_descale"
+      ],
+      "capabilitiesOptions": {
+        "onoff": {
+          "setable": false
+        }
+      },
+      "images": {
+        "small": "/drivers/jura-machine-ble/assets/images/small.png",
+        "large": "/drivers/jura-machine-ble/assets/images/large.png"
+      },
+      "connectivity": [
+        "ble"
+      ],
+      "pair": [
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
         }
       ]
     }
