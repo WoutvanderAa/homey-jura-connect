@@ -4,7 +4,6 @@ const { Driver } = require('homey');
 const { isBlueFrog, parseManufacturerData } = require('../../lib/bleAdvertisement');
 const { classifyBleError } = require('../../lib/bleErrors');
 const { bleEvent } = require('../../lib/bleLog');
-const { clipText } = require('../../lib/frameLog');
 
 // ManagerBLE#discover() takes only an optional serviceFilter (apps-sdk-v3
 // reference), no timeout: Homey scans for a time of its own. This is a guard
@@ -52,7 +51,7 @@ class JuraMachineBleDriver extends Driver {
     } catch (err) {
       const failure = classifyBleError(err, 'discover');
       const fields = { step: 'pair', state: 'failed', code: failure.code, ms: Date.now() - started };
-      if (failure.code === 'BLE_UNKNOWN') fields.detail = clipText(failure.message, 160);
+      if (failure.code === 'BLE_UNKNOWN') fields.detail = failure.message; // bleEvent redacts it strictly and then cuts it (plan F2)
       this.log(bleEvent('pair', fields));
       throw Object.assign(new Error(failure.userMessage), { code: failure.code });
     }

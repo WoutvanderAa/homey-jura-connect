@@ -42,11 +42,14 @@ const HEALTH_EVERY_MS = 300000;
 const EMPTY_MODEL_LIMIT = 3;
 const EMPTY_MODEL_TEXT = 'The dongle reports no machine model, so it cannot be read. Trying again in 15 minutes';
 
-// This many results in a row of the same kind that cannot be used (not ready, data that
-// starts with the key byte, a percentage out of range) switch that statistics mode off
-// for this run. A good read starts the count over.
+// This many results in a row of the same kind that cannot be used (not ready, a percentage
+// out of range) switch that statistics mode off for this run. A good read starts the count
+// over. BLE_STATS_KEYED is not in the list on purpose (plan F1): a first percentage can equal
+// the key byte by chance, so a match may withhold the values of that round, but a false
+// positive must never switch the mode off. KEYED does not count, and does not break a count
+// of another code either.
 const STATS_STREAK_LIMIT = 2;
-const STREAK_WORDS = { BLE_STATS_NOT_READY: 'NotReady', BLE_STATS_KEYED: 'Keyed', BLE_STATS_INVALID: 'Invalid' };
+const STREAK_WORDS = { BLE_STATS_NOT_READY: 'NotReady', BLE_STATS_INVALID: 'Invalid' };
 
 // A brew total of 0, above this, or below the last one that was accepted is not
 // believed (AlexxIT does the same): the stored value stays.
@@ -184,7 +187,7 @@ class JuraMachineBleDevice extends Device {
     this._skipStatsNext = false;
     // Why a statistics mode is not asked for any more, as a word (totalUntracked,
     // totalUnsupported, totalNotReady, maintenanceUnsupported, maintenanceNotReady,
-    // maintenanceKeyed, maintenanceInvalid), or null. In memory only: it starts over with
+    // maintenanceInvalid), or null. In memory only: it starts over with
     // the next run of the app. UNSUPPORTED is not final: measurement plan 5 decides.
     this._statsOff = { total: null, maintenance: null };
     // Per mode the code of the last unusable result and how many in a row (STATS_STREAK_LIMIT).
@@ -449,11 +452,14 @@ class JuraMachineBleDevice extends Device {
 
   /**
    * What a failed statistics step means, on the code of the error:
-   *  - BLE_STATS_NOT_READY, BLE_STATS_KEYED (the maintenance data starts with the key
-   *    byte) and BLE_STATS_INVALID (a percentage out of range): the mode is off for this
-   *    run after STATS_STREAK_LIMIT of the same kind in a row, and not before. Another
-   *    kind restarts the count, a good read clears it (see _statsGood), and any other
-   *    code leaves it alone. Before that the next statistics round asks again;
+   *  - BLE_STATS_NOT_READY and BLE_STATS_INVALID (a percentage out of range): the mode is
+   *    off for this run after STATS_STREAK_LIMIT of the same kind in a row, and not before.
+   *    Another kind restarts the count, a good read clears it (see _statsGood), and any
+   *    other code leaves it alone. Before that the next statistics round asks again;
+   *  - BLE_STATS_KEYED (the maintenance data starts with the key byte): only this round
+   *    has no values. It is not in the count, so it does not switch the mode off and it
+   *    does not interrupt a count of another kind (plan F1: it can be a percentage that
+   *    equals the key);
    *  - BLE_STATS_UNTRACKED: the machine keeps no brew total, so it is off at once;
    *  - BLE_STATS_UNSUPPORTED: that mode is off at once (not final: measurement plan 5
    *    decides);
@@ -461,7 +467,7 @@ class JuraMachineBleDevice extends Device {
    *  - anything else (a lost link, a key that does not match): the next poll connects
    *    again.
    * `which` is 'total' or 'maintenance'. The word in _statsOff is `which` and the kind
-   * (totalNotReady, maintenanceKeyed, ...), and shows in the health line.
+   * (totalNotReady, maintenanceInvalid, ...), and shows in the health line.
    */
   _statsFailed(err, which) {
     const failure = classifyBleError(err, 'stats');
