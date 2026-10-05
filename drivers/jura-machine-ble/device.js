@@ -5,6 +5,7 @@ const models = require('../../lib/models');
 const { BleClient } = require('../../lib/bleClient');
 const { classifyBleError, isNoGo } = require('../../lib/bleErrors');
 const { redactBle, probeEvent } = require('../../lib/bleLog');
+const { clipText } = require('../../lib/frameLog');
 const { statusCapabilities, maintenanceCapabilities } = require('../../lib/statusCapabilities');
 
 // How often to poll the dongle. Every poll is one Bluetooth session (plan A2:
@@ -34,6 +35,19 @@ const STATS_POLL_EVERY = 5;
 // the previous line (see _logHealth).
 const HEALTH_EVERY_MS = 300000;
 
+// A dongle that reports no machine model cannot be read (BLE_EMPTY_MODEL, thrown before
+// it connects). After this many in a row it is treated as a no-go: the text below, and
+// the backoff. The count starts over after a poll in which the link came up, which
+// means that the advertisement had a model.
+const EMPTY_MODEL_LIMIT = 3;
+const EMPTY_MODEL_TEXT = 'The dongle reports no machine model, so it cannot be read. Trying again in 15 minutes';
+
+// This many results in a row of the same kind that cannot be used (not ready, data that
+// starts with the key byte, a percentage out of range) switch that statistics mode off
+// for this run. A good read starts the count over.
+const STATS_STREAK_LIMIT = 2;
+const STREAK_WORDS = { BLE_STATS_NOT_READY: 'NotReady', BLE_STATS_KEYED: 'Keyed', BLE_STATS_INVALID: 'Invalid' };
+
 // A brew total of 0, above this, or below the last one that was accepted is not
 // believed (AlexxIT does the same): the stored value stays.
 const TOTAL_BREWS_MAX = 1000000;
@@ -42,13 +56,21 @@ const TOTAL_BREWS_MAX = 1000000;
 // The longest heartbeat gap is a maximum, not a sum, and is handled apart.
 const HEALTH_SUM_KEYS = ['connects', 'gattOps', 'gattErrors', 'timeouts', 'closeFailures', 'lateConnects', 'heartbeats', 'statsPolls', 'statsRuns'];
 
-// The characteristics and the booleans of the probe line (see _probeFields), as
+// The characteristics and the booleans of the probe line (see probeFields), as
 // takeProbe() of the client names them. probeEvent in lib/bleLog.js has the
 // allowlist of the field names that come from them.
 const PROBE_CHARS = ['status', 'pMode', 'statsCommand', 'statsData'];
 const PROBE_FLAGS = ['rawB0is0E', 'rawB1isE1', 'decB0is0E', 'decB1is00'];
 
 const CODE_RE = /^[A-Z][A-Z_]{0,31}$/;
+
+/** A code or a name for a log line: letters, digits and underscores only, or 'invalid'. */
+function wordOf(text) {
+  return typeof text === 'string' && /^[A-Za-z0-9_]{1,24}$/.test(text) ? text : 'invalid';
+}
+
+/** The text of an unexpected error, redacted and then cut, for a log line. */
+const safeText = (err) => clipText(redactBle(String(err && err.message)), 160);
 
 /** The code of an error, for a log line: only a code, and BLE_UNKNOWN when it looks like anything else. */
 function codeOf(failure) {
@@ -68,15 +90,15 @@ const upFirst = (text) => text.charAt(0).toUpperCase() + text.slice(1);
  * The fields of the probe line, flat, for probeEvent. Only numbers, booleans
  * and fixed words: nothing of the connection (no uuid, no address, no key, no
  * bytes). A value that is null (not measured) is left out by probeEvent.
- * @param {{article: number, model: {profileCode: string}|null}} connection  the result of connect()
+ * @param {{article: number|null, profile: string|null}} identity  the article number and the profile code: of connect(), or of the store when the connect failed
  * @param {object} probe  client.takeProbe()
  * @param {object} stats  client.takeStats() of the same session
  * @param {string} status  'ok', or the code that the status read ended in
  */
-function probeFields(connection, probe, stats, status) {
+function probeFields(identity, probe, stats, status) {
   const fields = {
-    article: connection.article,
-    profile: connection.model ? connection.model.profileCode : null,
+    article: identity.article,
+    profile: identity.profile,
     rssi: probe.rssi,
     connectMs: probe.connectMs,
     hbFirst: stats.heartbeats > 0,
@@ -98,6 +120,7 @@ function probeFields(connection, probe, stats, status) {
     fields[`${prefix}Ms`] = rec.ms;
     fields[`${prefix}Bytes`] = rec.bytes;
     fields[`${prefix}FirstReady`] = rec.firstPollReady;
+    if (rec.mode === 8) fields.m8KeyByte = rec.keyByte;
     for (const [poll, flags] of [['First', rec.first], ['Last', rec.last]]) {
       if (!flags) continue;
       for (const flag of PROBE_FLAGS) fields[`${prefix}${poll}${upFirst(flag)}`] = flags[flag];
@@ -113,13 +136,13 @@ class JuraMachineBleDevice extends Device {
 
     // The profile comes from the store (set at pairing from the article number
     // of the dongle). A dongle that reported no model yet has none: null makes
-    // the client decode with the fallback alarm bits.
-    const profileCode = this.getStoreValue('profileCode');
+    // the client decode with the fallback alarm bits, until a connect brings a model
+    // (see _learnModel).
     this._client = new BleClient({
       ble: this.homey.ble,
       // The uuid of the peripheral. Never in a log line, and not in the probe line either.
       peripheralUuid: this.getData().id,
-      profile: profileCode ? models.getProfile(profileCode) : null,
+      profile: this._profileOf(this.getStoreValue('profileCode')),
       // Synchronous on purpose, and the lines are redacted already (bleEvent).
       logger: (line) => this.log(line),
       setTimeout: (fn, ms) => this.homey.setTimeout(fn, ms),
@@ -155,16 +178,22 @@ class JuraMachineBleDevice extends Device {
     this._running = null; // the poll that runs now, if any
     this._okPolls = 0; // successful polls: the rhythm of the statistics
     this._pollFailCount = 0;
-    // True: the next session reads no statistics (set after a timeout in a statistics step or a close that failed, see _pollOnce).
+    this._emptyModel = 0; // BLE_EMPTY_MODEL polls in a row, see EMPTY_MODEL_LIMIT
+    // True: the next statistics round is skipped (set after a timeout in a statistics step
+    // or a close that failed, used up when a round would run, see _succeeded).
     this._skipStatsNext = false;
-    // What the machine told us it does not do. In memory only: it starts over with
+    // Why a statistics mode is not asked for any more, as a word (totalUntracked,
+    // totalUnsupported, totalNotReady, maintenanceUnsupported, maintenanceNotReady,
+    // maintenanceKeyed, maintenanceInvalid), or null. In memory only: it starts over with
     // the next run of the app. UNSUPPORTED is not final: measurement plan 5 decides.
-    this._totalUntracked = false;
-    this._unsupported = { total: false, maintenance: false };
+    this._statsOff = { total: null, maintenance: null };
+    // Per mode the code of the last unusable result and how many in a row (STATS_STREAK_LIMIT).
+    this._streak = { total: { code: null, count: 0 }, maintenance: { code: null, count: 0 } };
     // The last accepted brew total: the store, as a number (nothing else is stored).
     const stored = this.getStoreValue('lastTotalBrews');
     this._lastTotal = Number.isInteger(stored) && stored > 0 && stored <= TOTAL_BREWS_MAX ? stored : null;
-    this._probeLogged = false;
+    this._probeLogged = false; // the probe line has been written
+    this._probeHadStats = false; // and it held a statistics sequence, so no second one is needed
     // For the health line (_logHealth): polls by outcome and the figures of the
     // client, since the previous line, and when that line was written.
     this._healthPolls = { ok: 0, fail: 0, nogo: 0 };
@@ -191,6 +220,41 @@ class JuraMachineBleDevice extends Device {
 
   async onUninit() {
     await this._stop();
+  }
+
+  /**
+   * The bundled profile of a code from the store, or null for the fallback alarm bits.
+   * A code that is not bundled does not make init fail: it is logged (the code only)
+   * and the fallback is used.
+   */
+  _profileOf(code) {
+    if (!code) return null;
+    try {
+      return models.getProfile(code);
+    } catch (err) {
+      this.error(`Unknown machine profile, using the fallback alarm bits code=${wordOf(code)}`);
+      return null;
+    }
+  }
+
+  /**
+   * A device that was paired as "model unknown" has no profile. When a connect brings a
+   * model (the article number was there by then), keep the article number and the profile
+   * code in the store, and give the client the profile, before the status is read. Never throws.
+   */
+  async _learnModel(connection) {
+    try {
+      const client = this._client;
+      if (client.profile || !connection.model) return;
+      const profile = this._profileOf(connection.model.profileCode);
+      if (!profile) return;
+      client.profile = profile;
+      await this.setStoreValue('articleNumber', connection.article).catch(this.error);
+      await this.setStoreValue('profileCode', connection.model.profileCode).catch(this.error);
+      this.log(`Model learned article=${connection.article} profile=${wordOf(connection.model.profileCode)}`);
+    } catch (err) {
+      this.error('Learning the model failed:', safeText(err));
+    }
   }
 
   // ---------- polling ----------
@@ -239,8 +303,8 @@ class JuraMachineBleDevice extends Device {
     try {
       delay = await this._pollOnce();
     } catch (err) {
-      // A bug, not a Bluetooth failure: the text is cut and redacted before it is logged.
-      this.error('Poll crashed:', redactBle(String(err && err.message).slice(0, 160)));
+      // A bug, not a Bluetooth failure: the text is redacted and then cut before it is logged.
+      this.error('Poll crashed:', safeText(err));
     }
     this._schedule(delay);
   }
@@ -252,17 +316,14 @@ class JuraMachineBleDevice extends Device {
    */
   async _pollOnce() {
     const client = this._client;
-    // The statistics are skipped in this session when the one before it asked for
-    // that (a timeout in a statistics step, or a close that failed).
-    const skipStats = this._skipStatsNext;
-    this._skipStatsNext = false;
     let connection = null;
     let status = 'ok'; // what the status read ended in, for the probe line
     let failure = null;
     try {
       connection = await client.connect();
+      await this._learnModel(connection);
       const decoded = await client.readStatus();
-      await this._succeeded(decoded, skipStats);
+      await this._succeeded(decoded);
     } catch (err) {
       failure = classifyBleError(err, 'poll');
       status = codeOf(failure);
@@ -284,7 +345,7 @@ class JuraMachineBleDevice extends Device {
    * available, and in a statistics round read the statistics. The statistics
    * can fail without failing the poll: the status was fine. Never throws.
    */
-  async _succeeded(status, skipStats) {
+  async _succeeded(status) {
     try {
       this._okPolls += 1;
       this._pollFailCount = 0;
@@ -294,10 +355,18 @@ class JuraMachineBleDevice extends Device {
       if (warning !== null) await this.setWarning(warning).catch(this.error);
       else await this.unsetWarning().catch(this.error);
       await this.setAvailable().catch(this.error);
-      // The first successful poll, and then every fifth one.
-      if (!skipStats && this._okPolls % STATS_POLL_EVERY === 1) await this._readStatistics();
+      // The first successful poll, and then every fifth one. A round that is skipped (after a
+      // timeout in a statistics step, or a close that failed) uses up the skip.
+      if (this._okPolls % STATS_POLL_EVERY === 1) {
+        if (this._skipStatsNext) {
+          this._skipStatsNext = false;
+          this.log('Statistics round skipped');
+        } else {
+          await this._readStatistics();
+        }
+      }
     } catch (err) {
-      this.error('Handling the status failed:', redactBle(String(err && err.message).slice(0, 160)));
+      this.error('Handling the status failed:', safeText(err));
     }
   }
 
@@ -308,27 +377,34 @@ class JuraMachineBleDevice extends Device {
   }
 
   /**
-   * A poll that failed. A no-go (isNoGo, on the code) makes the device
-   * unavailable at once, with the text of the code, and the next poll waits
-   * NO_GO_BACKOFF_MS. Any other failure counts, and the device only turns
-   * unavailable at POLL_FAIL_THRESHOLD consecutive failures. Returns the time to
-   * the next poll. The user message is fixed text per code.
+   * A poll that failed. A no-go (isNoGo, on the code) makes the device unavailable at
+   * once, with the text of the code, and the next poll waits NO_GO_BACKOFF_MS. So does
+   * the EMPTY_MODEL_LIMIT-th BLE_EMPTY_MODEL in a row, with a text of its own. Any other
+   * failure counts, and the device only turns unavailable at POLL_FAIL_THRESHOLD
+   * consecutive failures. Returns the time to the next poll. The user message is fixed
+   * text per code.
    */
   async _failed(failure) {
     const code = codeOf(failure);
-    if (isNoGo(failure.code)) {
-      this._healthPolls.nogo += 1;
-      this.error(`Poll failed code=${code}: no new try for ${NO_GO_BACKOFF_MS / 60000} minutes`);
-      await this.setUnavailable(failure.userMessage).catch(this.error);
-      return NO_GO_BACKOFF_MS;
+    if (failure.code === 'BLE_EMPTY_MODEL') this._emptyModel += 1;
+    if (isNoGo(failure.code)) return this._noGo(code, failure.userMessage);
+    if (failure.code === 'BLE_EMPTY_MODEL' && this._emptyModel >= EMPTY_MODEL_LIMIT) {
+      return this._noGo(code, EMPTY_MODEL_TEXT);
     }
     this._healthPolls.fail += 1;
     this._pollFailCount += 1;
-    this.error(`Poll failed (${this._pollFailCount}/${POLL_FAIL_THRESHOLD}) code=${code}`);
+    this.error(`Poll failed (count ${this._pollFailCount}, threshold ${POLL_FAIL_THRESHOLD}) code=${code}`);
     if (this._pollFailCount >= POLL_FAIL_THRESHOLD) {
       await this.setUnavailable(failure.userMessage).catch(this.error);
     }
     return POLL_INTERVAL_MS;
+  }
+
+  async _noGo(code, text) {
+    this._healthPolls.nogo += 1;
+    this.error(`Poll failed code=${code}: no new try for ${NO_GO_BACKOFF_MS / 60000} minutes`);
+    await this.setUnavailable(text).catch(this.error);
+    return NO_GO_BACKOFF_MS;
   }
 
   // ---------- statistics ----------
@@ -336,58 +412,71 @@ class JuraMachineBleDevice extends Device {
   /**
    * The statistics of this session, one after the other, never in parallel (they
    * share one command characteristic, and the status was fine before this): first
-   * the maintenance percentages, then the brew total. A step that fails does not
-   * fail the poll. When it has ended the session (NOT_READY and TIMEOUT do), the
-   * rest of the round is left out: there is no link to ask on. Never throws.
+   * the brew total (mode 1, proven), then the maintenance percentages (mode 8, an
+   * assumption, plan O6). A step that fails does not fail the poll. When it has ended
+   * the session (NOT_READY and TIMEOUT do), the rest of the round is left out: there is
+   * no link to ask on. A mode that is off (see _statsFailed) is not asked for. Never throws.
    */
   async _readStatistics() {
     const client = this._client;
     try {
-      if (!this._unsupported.maintenance) {
-        try {
-          await this._setValues(maintenanceCapabilities(await client.readMaintenancePercent()));
-        } catch (err) {
-          this._statsFailed(err, 'maintenance');
-        }
-      }
-      if (!client.connected) return;
-      if (!this._totalUntracked && !this._unsupported.total) {
+      if (this._statsOff.total === null) {
         try {
           await this._acceptTotal(await client.readTotalBrewCount());
+          this._statsGood('total');
         } catch (err) {
           this._statsFailed(err, 'total');
         }
       }
+      if (!client.connected) return;
+      if (this._statsOff.maintenance === null) {
+        try {
+          await this._setValues(maintenanceCapabilities(await client.readMaintenancePercent()));
+          this._statsGood('maintenance');
+        } catch (err) {
+          this._statsFailed(err, 'maintenance');
+        }
+      }
     } catch (err) {
-      this.error('Statistics failed:', redactBle(String(err && err.message).slice(0, 160)));
+      this.error('Statistics failed:', safeText(err));
     }
+  }
+
+  /** A good read of a mode starts its count of unusable results over. */
+  _statsGood(which) {
+    this._streak[which] = { code: null, count: 0 };
   }
 
   /**
    * What a failed statistics step means, on the code of the error:
-   *  - BLE_STATS_NOT_READY: nothing changes, the next statistics round asks again;
-   *  - BLE_STATS_UNTRACKED: the machine keeps no brew total, so it is not asked for
-   *    again in this run;
-   *  - BLE_STATS_UNSUPPORTED: that mode is not asked for again in this run (not
-   *    final: measurement plan 5 decides);
-   *  - BLE_TIMEOUT: no statistics in the next session;
+   *  - BLE_STATS_NOT_READY, BLE_STATS_KEYED (the maintenance data starts with the key
+   *    byte) and BLE_STATS_INVALID (a percentage out of range): the mode is off for this
+   *    run after STATS_STREAK_LIMIT of the same kind in a row, and not before. Another
+   *    kind restarts the count, a good read clears it (see _statsGood), and any other
+   *    code leaves it alone. Before that the next statistics round asks again;
+   *  - BLE_STATS_UNTRACKED: the machine keeps no brew total, so it is off at once;
+   *  - BLE_STATS_UNSUPPORTED: that mode is off at once (not final: measurement plan 5
+   *    decides);
+   *  - BLE_TIMEOUT: the next statistics round is skipped;
    *  - anything else (a lost link, a key that does not match): the next poll connects
    *    again.
+   * `which` is 'total' or 'maintenance'. The word in _statsOff is `which` and the kind
+   * (totalNotReady, maintenanceKeyed, ...), and shows in the health line.
    */
   _statsFailed(err, which) {
     const failure = classifyBleError(err, 'stats');
-    switch (failure.code) {
-      case 'BLE_STATS_UNTRACKED':
-        this._totalUntracked = true;
-        break;
-      case 'BLE_STATS_UNSUPPORTED':
-        this._unsupported[which] = true;
-        break;
-      case 'BLE_TIMEOUT':
-        this._skipStatsNext = true;
-        break;
-      default:
-        break;
+    const code = failure.code;
+    if (code === 'BLE_STATS_UNTRACKED') {
+      this._statsOff[which] = `${which}Untracked`;
+    } else if (code === 'BLE_STATS_UNSUPPORTED') {
+      this._statsOff[which] = `${which}Unsupported`;
+    } else if (Object.prototype.hasOwnProperty.call(STREAK_WORDS, code)) {
+      const streak = this._streak[which];
+      streak.count = streak.code === code ? streak.count + 1 : 1;
+      streak.code = code;
+      if (streak.count >= STATS_STREAK_LIMIT) this._statsOff[which] = `${which}${STREAK_WORDS[code]}`;
+    } else if (code === 'BLE_TIMEOUT') {
+      this._skipStatsNext = true;
     }
     this.error(`Statistics (${which}) failed code=${codeOf(failure)}`);
   }
@@ -415,11 +504,11 @@ class JuraMachineBleDevice extends Device {
   // ---------- the lines in the log ----------
 
   /**
-   * At the end of every poll: take the figures of the client (the poll counts
-   * them for its own session, see takeStats), and the probe of the session; a
-   * session that failed to close asks for no statistics in the next one; the
-   * probe line comes once, after the first session in which the connect worked;
-   * and the health line when it is time. Never throws.
+   * At the end of every poll: take the figures of the client (the poll counts them
+   * for its own session, see takeStats), and the probe of the session; a session that
+   * failed to close skips the next statistics round; a poll in which the link came up
+   * means that the advertisement had a model; the probe line (see _logProbe); and the
+   * health line when it is time. Never throws.
    */
   _afterPoll(connection, status) {
     try {
@@ -428,14 +517,38 @@ class JuraMachineBleDevice extends Device {
       const probe = client.takeProbe();
       this._bankStats(stats);
       if (stats.closeFailures > 0) this._skipStatsNext = true;
-      if (connection !== null && !this._probeLogged) {
-        this._probeLogged = true;
-        this.log(probeEvent(probeFields(connection, probe, stats, status)));
-      }
+      if (stats.connects > 0) this._emptyModel = 0;
+      this._logProbe(connection, status, probe, stats);
       this._logHealth();
     } catch (err) {
-      this.error('Poll bookkeeping failed:', redactBle(String(err && err.message).slice(0, 160)));
+      this.error('Poll bookkeeping failed:', safeText(err));
     }
+  }
+
+  /**
+   * The probe line is the measurement report of a tester, so it also comes when the connect
+   * failed, as long as the link came up and the preflight has the properties (a no-go at the
+   * first heartbeat is where O2 and O3 are decided). At most two lines per run: the one after
+   * the first such session, and one more after the first session in which a statistics
+   * sequence ran, when the first line had none. The article number and the profile code are
+   * those of connect(), or of the store when the connect failed. `hbFirst` says whether the
+   * first heartbeat was written.
+   */
+  _logProbe(connection, status, probe, stats) {
+    if (!(stats.connects > 0 && probe.preflight)) return;
+    const hasStats = probe.stats.length > 0;
+    if (!this._probeLogged) {
+      this._probeLogged = true;
+      this._probeHadStats = hasStats;
+    } else if (!this._probeHadStats && hasStats) {
+      this._probeHadStats = true;
+    } else {
+      return;
+    }
+    const identity = connection
+      ? { article: connection.article, profile: connection.model ? connection.model.profileCode : null }
+      : { article: this.getStoreValue('articleNumber'), profile: this.getStoreValue('profileCode') };
+    this.log(probeEvent(probeFields(identity, probe, stats, status)));
   }
 
   /** Add the figures of one session to the ones for the health line. */
@@ -453,13 +566,14 @@ class JuraMachineBleDevice extends Device {
    *
    *   health polls=ok:N,fail:N,nogo:N connects=N gattOps=N gattErrors=N timeouts=N
    *   closeFailures=N lateConnects=N heartbeats=N hbMaxGapMs=N statsPolls=N
-   *   statsRuns=N close=CODE total=N|none statsOff=none|word,word
+   *   statsRuns=N close=client|peer|CODE total=N|none statsOff=none|word,word
    *
    * (one line; broken here for width). Everything counts the time since the
-   * previous health line, except `close` (the code of the reason the last session
-   * ended), `total` (the last brew total that was accepted) and `statsOff` (what
-   * the machine does not do, in this run: totalUntracked, totalUnsupported,
-   * maintenanceUnsupported). The figures are the sums of takeStats() of the polls,
+   * previous health line, except `close` (why the last session ended: `client` when
+   * the client closed it itself, which is what every good poll does, `peer` when the
+   * dongle dropped the link, otherwise the code of the failure), `total` (the last
+   * brew total that was accepted) and `statsOff` (the modes that are not asked for any
+   * more in this run, with the reason, see _statsOff). The figures are the sums of takeStats() of the polls,
    * and the longest heartbeat gap is the largest of them. Only numbers, codes and
    * fixed words. Never throws: a problem with this line must not break polling.
    */
@@ -473,20 +587,19 @@ class JuraMachineBleDevice extends Device {
       this._healthPolls = { ok: 0, fail: 0, nogo: 0 };
       this._healthStats = emptyHealthStats();
       const reason = this._client.lastCloseReason;
-      const off = [];
-      if (this._totalUntracked) off.push('totalUntracked');
-      if (this._unsupported.total) off.push('totalUnsupported');
-      if (this._unsupported.maintenance) off.push('maintenanceUnsupported');
+      let close = 'none';
+      if (reason) close = reason.step === 'close' ? 'client' : reason.step === 'disconnect' ? 'peer' : codeOf(reason);
+      const off = [this._statsOff.total, this._statsOff.maintenance].filter((word) => word !== null);
       this.log(redactBle(
         `health polls=ok:${polls.ok},fail:${polls.fail},nogo:${polls.nogo} connects=${stats.connects} ` +
           `gattOps=${stats.gattOps} gattErrors=${stats.gattErrors} timeouts=${stats.timeouts} ` +
           `closeFailures=${stats.closeFailures} lateConnects=${stats.lateConnects} heartbeats=${stats.heartbeats} ` +
           `hbMaxGapMs=${stats.hbMaxGapMs} statsPolls=${stats.statsPolls} statsRuns=${stats.statsRuns} ` +
-          `close=${reason ? codeOf(reason) : 'none'} total=${this._lastTotal === null ? 'none' : this._lastTotal} ` +
+          `close=${close} total=${this._lastTotal === null ? 'none' : this._lastTotal} ` +
           `statsOff=${off.length > 0 ? off.join(',') : 'none'}`
       ));
     } catch (err) {
-      this.error('Health line failed:', redactBle(String(err && err.message).slice(0, 160)));
+      this.error('Health line failed:', safeText(err));
     }
   }
 
