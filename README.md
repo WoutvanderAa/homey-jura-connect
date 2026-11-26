@@ -100,6 +100,7 @@ Flow cards (details in [docs/flow-cards.md](docs/flow-cards.md)):
 Details: [docs/flow-cards.md](docs/flow-cards.md#settings).
 
 - Coffee, Espresso and Hot water (ml): 0 uses the machine's own default.
+- 2x Coffee and 2x Espresso (ml): the amount for the 2x buttons, 0 uses the machine's own default.
 - Coffee and Espresso strength: the level number your machine shows. 0 uses the profile's default.
 - "Do not brew while the machine reports an alarm" (on by default): turn it off if a brew is refused
   while the machine itself can brew.

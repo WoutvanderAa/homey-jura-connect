@@ -229,8 +229,8 @@
         "nl": "Zet 2x espresso"
       },
       "desc": {
-        "en": "Starts the machine's own 2-cup espresso product (called 2 Espressi or 2x Espresso, depending on the model) with the default amount from the machine data; the Coffee and Espresso amount and strength settings do not apply. No remote abort once started: make sure cups are in place. Only shown on machines that have this product.",
-        "nl": "Start het eigen 2-kops espressoproduct van de machine (heet 2 Espressi of 2x Espresso, afhankelijk van het model) met de standaardhoeveelheid uit de machinegegevens; de instellingen voor hoeveelheid en sterkte van Koffie en Espresso gelden hier niet. Geen externe stop mogelijk zodra gestart: zorg dat er kopjes klaarstaan. Wordt alleen getoond op machines die dit product hebben."
+        "en": "Starts the machine's own 2-cup espresso product (called 2 Espressi or 2x Espresso, depending on the model). The amount comes from \"2x Espresso (ml)\" (0 = the default from the machine data) and the strength stays the default from the machine data; the Coffee (ml), Espresso (ml) and strength settings do not apply. No remote abort once started: make sure cups are in place. Only shown on machines that have this product.",
+        "nl": "Start het eigen 2-kops espressoproduct van de machine (heet 2 Espressi of 2x Espresso, afhankelijk van het model). De hoeveelheid komt uit \"2x espresso (ml)\" (0 = de standaard uit de machinegegevens) en de sterkte blijft de standaard uit de machinegegevens; de instellingen Koffie (ml), Espresso (ml) en de sterkte-instellingen gelden hier niet. Geen externe stop mogelijk zodra gestart: zorg dat er kopjes klaarstaan. Wordt alleen getoond op machines die dit product hebben."
       },
       "getable": false,
       "setable": true,
@@ -244,8 +244,8 @@
         "nl": "Zet 2x koffie"
       },
       "desc": {
-        "en": "Starts the machine's own 2-cup coffee product (called 2 Coffee or 2x Coffee, depending on the model) with the default amount from the machine data; the Coffee and Espresso amount and strength settings do not apply. No remote abort once started: make sure cups are in place. Only shown on machines that have this product.",
-        "nl": "Start het eigen 2-kops koffieproduct van de machine (heet 2 Coffee of 2x Coffee, afhankelijk van het model) met de standaardhoeveelheid uit de machinegegevens; de instellingen voor hoeveelheid en sterkte van Koffie en Espresso gelden hier niet. Geen externe stop mogelijk zodra gestart: zorg dat er kopjes klaarstaan. Wordt alleen getoond op machines die dit product hebben."
+        "en": "Starts the machine's own 2-cup coffee product (called 2 Coffee or 2x Coffee, depending on the model). The amount comes from \"2x Coffee (ml)\" (0 = the default from the machine data) and the strength stays the default from the machine data; the Coffee (ml), Espresso (ml) and strength settings do not apply. No remote abort once started: make sure cups are in place. Only shown on machines that have this product.",
+        "nl": "Start het eigen 2-kops koffieproduct van de machine (heet 2 Coffee of 2x Coffee, afhankelijk van het model). De hoeveelheid komt uit \"2x koffie (ml)\" (0 = de standaard uit de machinegegevens) en de sterkte blijft de standaard uit de machinegegevens; de instellingen Koffie (ml), Espresso (ml) en de sterkte-instellingen gelden hier niet. Geen externe stop mogelijk zodra gestart: zorg dat er kopjes klaarstaan. Wordt alleen getoond op machines die dit product hebben."
       },
       "getable": false,
       "setable": true,
@@ -853,6 +853,21 @@
               "max": 300
             },
             {
+              "id": "coffee_double_ml",
+              "type": "number",
+              "label": {
+                "en": "2x Coffee (ml)",
+                "nl": "2x koffie (ml)"
+              },
+              "hint": {
+                "en": "The amount in ml that the \"Brew 2x coffee\" button sends to the machine, also used for 2x coffee in the \"Brew a product\" cards when you leave the amount empty. On the E8 each cup gets this amount; other models may split it over both cups, so try it first with cups in place. 0 = the default from this machine's profile. Does nothing on machines without the 2x buttons.",
+                "nl": "De hoeveelheid in ml die de knop \"Zet 2x koffie\" naar de machine stuurt, ook voor 2x koffie in de kaarten \"Zet een product\" als je daar geen hoeveelheid invult. Op de E8 krijgt elke kop deze hoeveelheid; andere modellen kunnen het over beide koppen verdelen, dus probeer het eerst met kopjes eronder. 0 = de standaard uit het profiel van deze machine. Doet niets op machines zonder 2x-knoppen."
+              },
+              "value": 0,
+              "min": 0,
+              "max": 300
+            },
+            {
               "id": "espresso_ml",
               "type": "number",
               "label": {
@@ -862,6 +877,21 @@
               "hint": {
                 "en": "Overrides the built-in water amount for the Espresso button and flow action. Leave at 0 to use the machine's own default instead.",
                 "nl": "Overschrijft de ingebouwde hoeveelheid water voor de Espresso-knop en -flow-actie. Laat op 0 staan voor de standaardwaarde van de machine zelf."
+              },
+              "value": 0,
+              "min": 0,
+              "max": 300
+            },
+            {
+              "id": "espresso_double_ml",
+              "type": "number",
+              "label": {
+                "en": "2x Espresso (ml)",
+                "nl": "2x espresso (ml)"
+              },
+              "hint": {
+                "en": "The amount in ml that the \"Brew 2x espresso\" button sends to the machine, also used for 2x espresso in the \"Brew a product\" cards when you leave the amount empty. On the E8 each cup gets this amount; other models may split it over both cups, so try it first with cups in place. 0 = the default from this machine's profile. Does nothing on machines without the 2x buttons.",
+                "nl": "De hoeveelheid in ml die de knop \"Zet 2x espresso\" naar de machine stuurt, ook voor 2x espresso in de kaarten \"Zet een product\" als je daar geen hoeveelheid invult. Op de E8 krijgt elke kop deze hoeveelheid; andere modellen kunnen het over beide koppen verdelen, dus probeer het eerst met kopjes eronder. 0 = de standaard uit het profiel van deze machine. Doet niets op machines zonder 2x-knoppen."
               },
               "value": 0,
               "min": 0,

@@ -836,9 +836,18 @@ class JuraMachineDevice extends Device {
     // the one resolveHotwaterProductName picks). 0 means the machine's own
     // default and is never rejected, and a product or parameter this profile
     // does not have is not rejected either.
+    // The 2x amounts are checked against the 2-cup product of the new profile
+    // (doubleProducts, as the 2x buttons use); null when it has none.
+    const newDouble = require('../../lib/brewChoices').doubleProducts(newProfile);
+    const doubleNames = {
+      coffee: newDouble.coffee ? newDouble.coffee.name : null,
+      espresso: newDouble.espresso ? newDouble.espresso.name : null,
+    };
     for (const [settingKey, productName, label] of [
       ['coffee_ml', 'coffee', 'Coffee (ml)'],
+      ['coffee_double_ml', doubleNames.coffee, '2x Coffee (ml)'],
       ['espresso_ml', 'espresso', 'Espresso (ml)'],
+      ['espresso_double_ml', doubleNames.espresso, '2x Espresso (ml)'],
       ['hotwater_ml', resolveHotwaterProductName(newProfile), 'Hot water (ml)'],
     ]) {
       const amount = newSettings[settingKey];
@@ -2487,7 +2496,8 @@ class JuraMachineDevice extends Device {
    * match what you set on the machine itself. Confirmed live: a real
    * E4 always brewed at strength level 2 ("normal") regardless of what
    * was last set on the machine, since nothing here ever overrode it.
-   * The coffee_ml/espresso_ml/coffee_strength/espresso_strength/
+   * The coffee_ml/espresso_ml/coffee_double_ml/espresso_double_ml/
+   * coffee_strength/espresso_strength/
    * hotwater_ml device settings are the workaround: filled in, they
    * override the default here for both the quick buttons and this same
    * method's flow-action route. Strength's valid range varies by
@@ -2859,6 +2869,16 @@ class JuraMachineDevice extends Device {
         settings.hotwater_ml > 0
       ) {
         finalOverrides.water_amount = settings.hotwater_ml;
+      } else {
+        // The 2x amounts are matched through doubleProducts, never by name:
+        // some profiles (EF1089, EF1090) have an active 2x product without
+        // a water_amount param, and an override there would be rejected.
+        const double = require('../../lib/brewChoices').doubleProducts(this._resolveProfile());
+        if (double.coffee && productName === double.coffee.name && settings.coffee_double_ml > 0) {
+          finalOverrides.water_amount = settings.coffee_double_ml;
+        } else if (double.espresso && productName === double.espresso.name && settings.espresso_double_ml > 0) {
+          finalOverrides.water_amount = settings.espresso_double_ml;
+        }
       }
     }
     if (!('coffee_strength' in finalOverrides) && finalOverrides.ground_coffee !== true) {
