@@ -133,5 +133,9 @@
   "0.15.4": {
     "en": "The Jura C3 is now a confirmed model.",
     "nl": "De Jura C3 is nu een bevestigd model."
+  },
+  "0.15.5": {
+    "en": "Test: on the Jura C3, \"Brew a product\" can brew coffee or espresso with ground coffee (experimental).",
+    "nl": "Test: op de Jura C3 kan \"Zet een product\" koffie of espresso met gemalen koffie zetten (experimenteel)."
   }
 }
