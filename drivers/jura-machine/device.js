@@ -2861,7 +2861,7 @@ class JuraMachineDevice extends Device {
         finalOverrides.water_amount = settings.hotwater_ml;
       }
     }
-    if (!('coffee_strength' in finalOverrides)) {
+    if (!('coffee_strength' in finalOverrides) && finalOverrides.ground_coffee !== true) {
       // Translates the displayed level (what the user typed, and what
       // _syncStrengthOptionLabels told them was valid) to the actual
       // wire byte -- see strengthLevelToWire's own doc comment for why
@@ -2894,6 +2894,15 @@ class JuraMachineDevice extends Device {
     // Held in a local: a late failure of this client must not reset a client
     // that has been made since (see _resetClient).
     const client = this._client;
+    if (finalOverrides.ground_coffee === true) {
+      // Checked again against the profile the client encodes with, so a profile
+      // that changed since the card was filled in cannot send ground coffee for
+      // a product that does not offer it.
+      if (!client.profile || !require('../../lib/brewChoices').groundCoffeeOffered(client.profile, productName)) {
+        throw new Error('Ground coffee is only available for coffee and espresso on the Jura C3. Nothing was sent.');
+      }
+      this.log('Brew: ground coffee (strength byte 00), experimental');
+    }
     let reply;
     try {
       reply = await client.brew(productName, finalOverrides, {

@@ -23,7 +23,22 @@ class JuraConnectApp extends App {
 
     brewAction.registerRunListener(async (args) => {
       const overrides = {};
-      if (args.strength && args.strength.id) {
+      if (args.strength && args.strength.id === brewChoices.GROUND_COFFEE_ID) {
+        // Experimental "Ground coffee": only for the products in the allow-list
+        // of lib/brewChoices.js, checked against the product selected now.
+        // Anything else is refused, so beans are never brewed while the card
+        // says "Ground coffee".
+        const profile = getDeviceProfile(args.device);
+        if (!brewChoices.groundCoffeeOffered(profile, args.product.id)) {
+          const product = profile.products.find((p) => p.name === args.product.id);
+          throw new Error(
+            `Pick the strength again in this card: "Ground coffee" is not available for ${
+              (product && product.rawName.trim()) || args.product.id
+            }.`
+          );
+        }
+        overrides.ground_coffee = true;
+      } else if (args.strength && args.strength.id) {
         // The strength argument keeps its value when the user changes the
         // product in the same card, so check it against the product that is
         // selected now (same lookup as the strength autocomplete below). A
@@ -90,9 +105,19 @@ class JuraConnectApp extends App {
       const strengthParam = product && product.params.find((p) => p.kind === 'coffee_strength');
       if (!strengthParam) return [];
       const q = query.trim().toLowerCase();
-      return strengthParam.items
+      const choices = strengthParam.items
         .filter((it) => !q || it.name.toLowerCase().includes(q))
         .map((it) => ({ id: it.name, name: prettify(it.name) }));
+      if (brewChoices.groundCoffeeOffered(profile, product.name)) {
+        // Experimental, only on the C3 (see lib/brewChoices.js).
+        const i18n = this.homey.i18n;
+        const nl = i18n && typeof i18n.getLanguage === 'function' && i18n.getLanguage() === 'nl';
+        const label = nl ? 'Gemalen koffie' : 'Ground coffee';
+        if (!q || label.toLowerCase().includes(q) || brewChoices.GROUND_COFFEE_ID.includes(q)) {
+          choices.push({ id: brewChoices.GROUND_COFFEE_ID, name: label });
+        }
+      }
+      return choices;
     });
 
     // Every custom alarm_*_true/_false trigger fires on its own (Homey
@@ -167,8 +192,8 @@ class JuraConnectApp extends App {
       .registerRunListener(async ({ device }) => device.isReadyToBrew());
 
     // "Brew a product several times" and its stop card. The run listener
-    // repeats the strength check of brew_product on purpose: the released
-    // brew_product listener above stays untouched. Cup 1 goes out through
+    // repeats the strength check of brew_product on purpose, but not the
+    // "Ground coffee" choice: that one is refused here. Cup 1 goes out through
     // device.startBrewSeries; the device sends the next cups itself.
     const seriesAction = this.homey.flow.getActionCard('brew_series');
 
@@ -176,6 +201,11 @@ class JuraConnectApp extends App {
       // A flow token can bypass the min and max of the number field.
       const count = cupCount(args.count);
       if (count === null) throw new Error(COUNT_TEXT);
+      if (args.strength && args.strength.id === brewChoices.GROUND_COFFEE_ID) {
+        throw new Error(
+          'Ground coffee is only possible in "Brew a product", one cup at a time. Pick the strength again in this card.'
+        );
+      }
       const overrides = {};
       if (args.strength && args.strength.id) {
         const product = getDeviceProfile(args.device).products.find((p) => p.name === args.product.id);

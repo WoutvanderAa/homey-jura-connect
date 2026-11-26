@@ -7,6 +7,14 @@ The detail behind the short lists in the [README](../README.md). Like the README
 The "Brew a product" action covers any product your specific machine has, with an optional strength and an optional amount in ml.
 The amount works as described under [Settings](#settings).
 
+### Ground coffee (C3, experimental)
+
+On the Jura C3 (EF1089), the strength list for Coffee and Espresso also has "Ground coffee".
+The app then sends the normal recipe for that product with the strength byte set to 00, which is how Jura's own app is believed to ask for ground coffee; this has not been tested on a real machine yet.
+The machine should ask you to add the ground coffee and wait until you confirm on the machine.
+Only add ground coffee when the machine asks for it. If it grinds beans instead, add nothing for that cup.
+Ground coffee is not offered in "Brew a product several times": every cup needs someone at the machine.
+
 ## Brew checks
 
 A brew is not sent when:

@@ -1038,6 +1038,10 @@
           "en": "Brew [[product]] at strength [[strength]], [[ml]] ml",
           "nl": "Zet [[product]] op sterkte [[strength]], [[ml]] ml"
         },
+        "hint": {
+          "en": "Ground coffee under Strength is experimental and only on the Jura C3: the machine should ask you to add the ground coffee. Only add it when it asks.",
+          "nl": "Gemalen koffie bij Sterkte is experimenteel en alleen op de Jura C3: de machine zou moeten vragen om de gemalen koffie toe te voegen. Voeg het alleen toe als hij erom vraagt."
+        },
         "args": [
           {
             "name": "device",

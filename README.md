@@ -84,7 +84,8 @@ What you see on the device tile:
 Flow cards (details in [docs/flow-cards.md](docs/flow-cards.md)):
 
 - "Brew a product" (action): any product your machine has, with an optional strength and an optional
-  amount in ml.
+  amount in ml. On the C3 also "Ground coffee" for coffee and espresso, experimental
+  ([details](docs/flow-cards.md#ground-coffee-c3-experimental)).
 - "Brew a product several times" (action): 1 to 10 cups, one by one. "Stop the brew series" (action)
   and "A brew series ended" (trigger) go with it.
 - "Machine became ready to brew" (trigger) and "Machine is / isn't ready to brew" (condition). The
