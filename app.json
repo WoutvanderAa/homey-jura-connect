@@ -1,6 +1,6 @@
 {
   "id": "nl.brokebyte.juraconnect",
-  "version": "0.15.5",
+  "version": "0.15.6",
   "compatibility": ">=5.0.0",
   "platforms": [
     "local"

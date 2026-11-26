@@ -137,5 +137,9 @@
   "0.15.5": {
     "en": "Test: on the Jura C3, \"Brew a product\" can brew coffee or espresso with ground coffee (experimental).",
     "nl": "Test: op de Jura C3 kan \"Zet een product\" koffie of espresso met gemalen koffie zetten (experimenteel)."
+  },
+  "0.15.6": {
+    "en": "New settings \"2x Coffee (ml)\" and \"2x Espresso (ml)\" for the 2x buttons. Left at 0, nothing changes.",
+    "nl": "Nieuwe instellingen \"2x koffie (ml)\" en \"2x espresso (ml)\" voor de 2x-knoppen. Op 0 verandert er niets."
   }
 }
