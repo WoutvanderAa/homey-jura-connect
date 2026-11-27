@@ -141,5 +141,9 @@
   "0.15.6": {
     "en": "New settings \"2x Coffee (ml)\" and \"2x Espresso (ml)\" for the 2x buttons. Left at 0, nothing changes.",
     "nl": "Nieuwe instellingen \"2x koffie (ml)\" en \"2x espresso (ml)\" voor de 2x-knoppen. Op 0 verandert er niets."
+  },
+  "0.15.7": {
+    "en": "Diagnostics reports now show the model, article number and firmware of your machine. That makes it quicker to confirm a new model.",
+    "nl": "Diagnoserapporten tonen nu het model, het artikelnummer en de firmware van je machine. Zo kan een nieuw model sneller bevestigd worden."
   }
 }
