@@ -135,6 +135,7 @@ the list yet), or model verification. Including a Homey diagnostics report ID he
 
 The model forms ask for the firmware, article number (art.) and hwId. You find them under each
 machine on the Homey pairing screen (already paired? Add the device again and stop at the list).
+A diagnostics report from Jura Connect 0.15.7 or later contains them too, so the report ID is then enough.
 Copy only those three, not the address. Added by IP address? Write "not found" for the hwId in the [Model request form](https://github.com/WoutvanderAa/homey-jura-connect/issues/new?template=model_request.yml)
 and leave it empty in the model verification form.
 

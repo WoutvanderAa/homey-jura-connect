@@ -585,12 +585,13 @@ class JuraMachineDevice extends Device {
     await this._syncDoubleButtons(); // adds only: never removes at startup
     await this._syncStrengthOptionLabels();
 
-    // Which machine this is, for a user who has to tell us: the article number
-    // and hwId were stored at pairing, devices paired before that have none.
+    // Which machine this is, for a user who has to tell us: the model name
+    // makes a report readable at a glance. The article number, hwId and
+    // firmware were stored at pairing, devices paired before that have none.
+    const machine = this._machineInfo();
     this.log(
-      `Machine: profile ${this._resolveProfile().code}, art. ${this.getStoreValue('articleNumber') || 'unknown'}, hwId ${
-        this.getStoreValue('hwId') || 'unknown'
-      }`
+      `Machine: model ${machine.model}, profile ${machine.profile}, ` +
+        `art. ${machine.art}, hwId ${machine.hwId}, fw ${machine.fw}`
     );
 
     this.registerCapabilityListener('onoff', async (value) => {
@@ -969,6 +970,31 @@ class JuraMachineDevice extends Device {
     const store = this.getStore();
     const profileCode = settings.profile_code || store.profileCode || models.DEFAULT_PROFILE_CODE;
     return models.getProfile(profileCode);
+  }
+
+  /**
+   * What the Machine line and the health line say about this machine: model
+   * name, profile code, article number, hwId and firmware, each 'unknown' when
+   * there is none. Never throws (_resolveProfile() does for an unknown
+   * profile): a problem here must not keep a log line from being written.
+   * Never the name or the address of the device.
+   */
+  _machineInfo() {
+    const info = { model: 'unknown', profile: 'unknown', art: 'unknown', hwId: 'unknown', fw: 'unknown' };
+    try {
+      info.profile = this._resolveProfile().code || 'unknown';
+      info.model = models.modelName(info.profile) || 'unknown';
+    } catch (err) {
+      // keep 'unknown'
+    }
+    try {
+      info.art = this.getStoreValue('articleNumber') || 'unknown';
+      info.hwId = this.getStoreValue('hwId') || 'unknown';
+      info.fw = this.getStoreValue('fw') || 'unknown';
+    } catch (err) {
+      // keep 'unknown'
+    }
+    return info;
   }
 
   _buildClient() {
@@ -2210,12 +2236,15 @@ class JuraMachineDevice extends Device {
    *
    *   health polls=ok:N,busy:N,fail:N reconnects=N session=Ns tf=N tv=N hu=N
    *   markers=N other=N tfAvgMs=N tfMaxMs=N dropped=N close="..."
+   *   model="..." profile=X art=N hwId=X fw="..."
    *
    * (one line; broken here for width). Everything counts the time since the
    * previous health line, except `session`, the age of the current connection
    * (0 when there is none). `close` is the reason the connection last ended,
    * as JSON text: the reason of the current client if it has one, else the
-   * one _poll() kept from the client it threw away.
+   * one _poll() kept from the client it threw away. The last five say which
+   * machine this is (see _machineInfo): `model` and `fw` as JSON text, the
+   * rest bare, each `unknown` when there is none.
    *
    * The frame figures cover every client of that time: the current one, from
    * JuraClient.takeStats() (which holds nothing that belongs to the
@@ -2248,12 +2277,15 @@ class JuraMachineDevice extends Device {
       this._healthBanked = emptyBankedStats();
       this._healthPolls = { ok: 0, busy: 0, fail: 0 };
       this._healthReconnects = 0;
+      const machine = this._machineInfo();
       const sessionS = this._client && this._sessionStartedAt ? Math.round((now - this._sessionStartedAt) / 1000) : 0;
       this.log(
         `health polls=ok:${polls.ok},busy:${polls.busy},fail:${polls.fail} reconnects=${reconnects} session=${sessionS}s ` +
           `tf=${total('tf')} tv=${total('tv')} hu=${total('hu')} markers=${total('markers')} other=${total('other')} ` +
           `tfAvgMs=${tfAvgMs} tfMaxMs=${tfMaxMs} dropped=${total('droppedReplies')} ` +
-          `close=${JSON.stringify(safeText(closeReason))}`
+          `close=${JSON.stringify(safeText(closeReason))} ` +
+          `model=${JSON.stringify(machine.model)} profile=${machine.profile} art=${machine.art} hwId=${machine.hwId} ` +
+          `fw=${JSON.stringify(machine.fw)}`
       );
     } catch (err) {
       this.error('Health line failed:', err.message);
