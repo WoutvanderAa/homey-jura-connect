@@ -112,7 +112,7 @@ The alarms are the ones in the [README](../README.md#features): Water alarm, Bea
 
 ### 2x buttons
 
-"Brew 2x espresso" and "Brew 2x coffee": the machine's own 2-cup product. The amount comes from the "2x Espresso (ml)" and "2x Coffee (ml)" settings (0 is the default amount of the machine's profile), the strength stays the default (the Coffee (ml), Espresso (ml) and strength settings do not apply).
+"Brew 2x espresso" and "Brew 2x coffee": the machine's own 2-cup product. The amount comes from the "2x Espresso (ml)" and "2x Coffee (ml)" settings (0 is Jura's standard amount for your model), the strength stays the default (the Coffee (ml), Espresso (ml) and strength settings do not apply).
 For a different amount each time, use "Brew a product" with the product "2 Coffee" or "2 Espressi" (the name on your machine) and an amount in ml.
 Only on models with both products: 45 of the 72, the E4 included.
 The buttons are added automatically when you update the app or pair the machine, and removed only when you change the machine model in the settings.
@@ -124,11 +124,11 @@ Jura's data marks both as inactive on this model, but they were brewed on a real
 
 ### Water amounts
 
-Water amounts (ml) for coffee, espresso, hot water, 2x coffee and 2x espresso. 0 uses the default from the machine's own profile.
+Water amounts (ml) for coffee, espresso, hot water, 2x coffee and 2x espresso. 0 uses Jura's standard amount for your model, not what you set on the machine itself.
 Any other amount has to fit what your machine allows for that drink, and that differs per drink and per machine (an E8 takes 25 to 240 ml for coffee and 15 to 80 ml for espresso, in steps of 5).
 An amount outside that is rejected when you save, with a message such as "Espresso (ml) must be between 15 and 80 ml, in steps of 5, for this machine."
 
-The 2x amounts apply to the 2x buttons and to the 2x products in "Brew a product". On the E8 each cup gets this amount; other models may split it over both cups, so try it first with cups in place.
+The 2x amounts apply to the 2x buttons and to the 2x products in "Brew a product". On some models each cup gets this amount, on others it may be split over both cups: try it first with cups in place.
 
 The amount in ml on the brew cards replaces this setting for that card, with the same limits, and nothing is sent when it does not fit; empty or 0 keeps the setting.
 Drinks without an adjustable amount, such as milk foam, ignore it.

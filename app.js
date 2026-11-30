@@ -22,6 +22,13 @@ class JuraConnectApp extends App {
     };
 
     brewAction.registerRunListener(async (args) => {
+      // First, before any check: without this line a brew from this card cannot
+      // be told apart from a button in a diagnostics report, and a refused card
+      // would leave no trace at all. Only ids and numbers, no name or address.
+      args.device.log(
+        `flow brew_product product=${args.product.id} ml=${Number.isFinite(args.ml) ? args.ml : '-'} ` +
+          `strength=${(args.strength && args.strength.id) || '-'}`
+      );
       const overrides = {};
       if (args.strength && args.strength.id === brewChoices.GROUND_COFFEE_ID) {
         // Experimental "Ground coffee": only for the products in the allow-list
@@ -74,6 +81,18 @@ class JuraConnectApp extends App {
       }
     };
 
+    // The 2x products are named "2 Espressi" or "2 Coffee" on the machine, so a
+    // search for "espresso" would miss them: they also match "2x espresso" and
+    // "2x coffee". Shared by both product pickers so they stay the same.
+    const matchesProductQuery = (profile, product, q) => {
+      if (!q || product.rawName.toLowerCase().includes(q) || product.name.includes(q)) return true;
+      const doubles = brewChoices.doubleProducts(profile);
+      return (
+        (doubles.espresso === product && '2x espresso'.includes(q)) ||
+        (doubles.coffee === product && '2x coffee'.includes(q))
+      );
+    };
+
     // The brewable set differs per profile (EF533 vs EF533V2 vs ...),
     // so the picker is filled from the device's own profile rather
     // than a fixed list -- see lib/profiles/*.js for what each has. The
@@ -84,7 +103,7 @@ class JuraConnectApp extends App {
       return brewChoices
         .offeredProducts(profile)
         .filter(buildsWithoutOverrides)
-        .filter((p) => !q || p.rawName.toLowerCase().includes(q) || p.name.includes(q))
+        .filter((p) => matchesProductQuery(profile, p, q))
         .map((p) => ({ id: p.name, name: p.rawName }));
     });
 
@@ -232,7 +251,7 @@ class JuraConnectApp extends App {
       return brewChoices
         .offeredProducts(profile)
         .filter(buildsWithoutOverrides)
-        .filter((p) => !q || p.rawName.toLowerCase().includes(q) || p.name.includes(q))
+        .filter((p) => matchesProductQuery(profile, p, q))
         .map((p) => ({ id: p.name, name: p.rawName }));
     });
 

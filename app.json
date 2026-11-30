@@ -845,8 +845,8 @@
                 "nl": "Koffie (ml)"
               },
               "hint": {
-                "en": "Overrides the built-in water amount for the Coffee button and flow action. Leave at 0 to use the machine's own default instead.",
-                "nl": "Overschrijft de ingebouwde hoeveelheid water voor de Koffie-knop en -flow-actie. Laat op 0 staan voor de standaardwaarde van de machine zelf."
+                "en": "The amount for a single coffee: the \"Brew coffee\" button, and coffee in the \"Brew a product\" cards when you leave the amount empty. The \"Brew 2x coffee\" button has its own setting, \"2x Coffee (ml)\". 0 = Jura's standard amount for your model, not the amount you set on the machine itself.",
+                "nl": "De hoeveelheid voor een losse koffie: de knop \"Zet koffie\", en koffie in de kaarten \"Zet een product\" als je daar geen hoeveelheid invult. De knop \"Zet 2x koffie\" heeft een eigen instelling, \"2x koffie (ml)\". 0 = de standaardhoeveelheid van Jura voor jouw model, niet wat je op de machine zelf hebt ingesteld."
               },
               "value": 0,
               "min": 0,
@@ -860,8 +860,8 @@
                 "nl": "2x koffie (ml)"
               },
               "hint": {
-                "en": "The amount in ml that the \"Brew 2x coffee\" button sends to the machine, also used for 2x coffee in the \"Brew a product\" cards when you leave the amount empty. On the E8 each cup gets this amount; other models may split it over both cups, so try it first with cups in place. 0 = the default from this machine's profile. Does nothing on machines without the 2x buttons.",
-                "nl": "De hoeveelheid in ml die de knop \"Zet 2x koffie\" naar de machine stuurt, ook voor 2x koffie in de kaarten \"Zet een product\" als je daar geen hoeveelheid invult. Op de E8 krijgt elke kop deze hoeveelheid; andere modellen kunnen het over beide koppen verdelen, dus probeer het eerst met kopjes eronder. 0 = de standaard uit het profiel van deze machine. Doet niets op machines zonder 2x-knoppen."
+                "en": "The amount for the \"Brew 2x coffee\" button, also used for 2x coffee in the \"Brew a product\" cards when you leave the amount empty. On some models each cup gets this amount, on others it may be split over both cups: try it first with cups in place. 0 = Jura's standard amount for your model. Does nothing on machines without the 2x buttons.",
+                "nl": "De hoeveelheid voor de knop \"Zet 2x koffie\", ook voor 2x koffie in de kaarten \"Zet een product\" als je daar geen hoeveelheid invult. Bij sommige modellen krijgt elke kop deze hoeveelheid, bij andere wordt het mogelijk over beide koppen verdeeld: probeer het eerst met kopjes eronder. 0 = de standaardhoeveelheid van Jura voor jouw model. Doet niets op machines zonder 2x-knoppen."
               },
               "value": 0,
               "min": 0,
@@ -875,8 +875,8 @@
                 "nl": "Espresso (ml)"
               },
               "hint": {
-                "en": "Overrides the built-in water amount for the Espresso button and flow action. Leave at 0 to use the machine's own default instead.",
-                "nl": "Overschrijft de ingebouwde hoeveelheid water voor de Espresso-knop en -flow-actie. Laat op 0 staan voor de standaardwaarde van de machine zelf."
+                "en": "The amount for a single espresso: the \"Brew espresso\" button, and espresso in the \"Brew a product\" cards when you leave the amount empty. The \"Brew 2x espresso\" button has its own setting, \"2x Espresso (ml)\". 0 = Jura's standard amount for your model, not the amount you set on the machine itself.",
+                "nl": "De hoeveelheid voor een losse espresso: de knop \"Zet espresso\", en espresso in de kaarten \"Zet een product\" als je daar geen hoeveelheid invult. De knop \"Zet 2x espresso\" heeft een eigen instelling, \"2x espresso (ml)\". 0 = de standaardhoeveelheid van Jura voor jouw model, niet wat je op de machine zelf hebt ingesteld."
               },
               "value": 0,
               "min": 0,
@@ -890,8 +890,8 @@
                 "nl": "2x espresso (ml)"
               },
               "hint": {
-                "en": "The amount in ml that the \"Brew 2x espresso\" button sends to the machine, also used for 2x espresso in the \"Brew a product\" cards when you leave the amount empty. On the E8 each cup gets this amount; other models may split it over both cups, so try it first with cups in place. 0 = the default from this machine's profile. Does nothing on machines without the 2x buttons.",
-                "nl": "De hoeveelheid in ml die de knop \"Zet 2x espresso\" naar de machine stuurt, ook voor 2x espresso in de kaarten \"Zet een product\" als je daar geen hoeveelheid invult. Op de E8 krijgt elke kop deze hoeveelheid; andere modellen kunnen het over beide koppen verdelen, dus probeer het eerst met kopjes eronder. 0 = de standaard uit het profiel van deze machine. Doet niets op machines zonder 2x-knoppen."
+                "en": "The amount for the \"Brew 2x espresso\" button, also used for 2x espresso in the \"Brew a product\" cards when you leave the amount empty. On some models each cup gets this amount, on others it may be split over both cups: try it first with cups in place. 0 = Jura's standard amount for your model. Does nothing on machines without the 2x buttons.",
+                "nl": "De hoeveelheid voor de knop \"Zet 2x espresso\", ook voor 2x espresso in de kaarten \"Zet een product\" als je daar geen hoeveelheid invult. Bij sommige modellen krijgt elke kop deze hoeveelheid, bij andere wordt het mogelijk over beide koppen verdeeld: probeer het eerst met kopjes eronder. 0 = de standaardhoeveelheid van Jura voor jouw model. Doet niets op machines zonder 2x-knoppen."
               },
               "value": 0,
               "min": 0,
@@ -961,8 +961,8 @@
                 "nl": "Warm water (ml)"
               },
               "hint": {
-                "en": "Overrides the built-in water amount for the Hot water button and flow action (only shown/relevant on machines that have this product). Leave at 0 to use the machine's own default instead.",
-                "nl": "Overschrijft de ingebouwde hoeveelheid water voor de Warm water-knop en -flow-actie (alleen getoond/relevant op machines die dit product hebben). Laat op 0 staan voor de standaardwaarde van de machine zelf."
+                "en": "The amount for the \"Brew hot water\" button, and hot water in the \"Brew a product\" cards when you leave the amount empty (only on machines that have this product). 0 = Jura's standard amount for your model, not the amount you set on the machine itself.",
+                "nl": "De hoeveelheid voor de knop \"Zet warm water\", en warm water in de kaarten \"Zet een product\" als je daar geen hoeveelheid invult (alleen op machines die dit product hebben). 0 = de standaardhoeveelheid van Jura voor jouw model, niet wat je op de machine zelf hebt ingesteld."
               },
               "value": 0,
               "min": 0,

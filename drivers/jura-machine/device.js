@@ -308,6 +308,12 @@ function safeText(text, max = MACHINE_TEXT_MAX) {
   return clipText(redactFrame(text), max);
 }
 
+// The close reason ends up in the health line, which must not carry an address:
+// a failed connect reports it as "connect EHOSTUNREACH <ip>:<port>".
+function withoutAddress(text) {
+  return String(text).replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?\b/g, '<address>');
+}
+
 // What an error code looks like when it is a name (EHOSTUNREACH, ETIMEDOUT) and
 // not text: see pollFailClass.
 const ERROR_CODE_RE = /^[A-Z][A-Z0-9_]{1,40}$/;
@@ -1474,7 +1480,9 @@ class JuraMachineDevice extends Device {
     this._lastTfAt = null;
     this._progressSinceTf = false;
     this._clearReadyTimer();
-    this._lastCloseReason = safeText((current.lastCloseReason && current.lastCloseReason.message) || reason);
+    this._lastCloseReason = safeText(
+      withoutAddress((current.lastCloseReason && current.lastCloseReason.message) || reason)
+    );
     this._bankStats(current);
     this._noteSessionEnd();
     await current.close().catch(() => {});
@@ -2283,7 +2291,7 @@ class JuraMachineDevice extends Device {
         `health polls=ok:${polls.ok},busy:${polls.busy},fail:${polls.fail} reconnects=${reconnects} session=${sessionS}s ` +
           `tf=${total('tf')} tv=${total('tv')} hu=${total('hu')} markers=${total('markers')} other=${total('other')} ` +
           `tfAvgMs=${tfAvgMs} tfMaxMs=${tfMaxMs} dropped=${total('droppedReplies')} ` +
-          `close=${JSON.stringify(safeText(closeReason))} ` +
+          `close=${JSON.stringify(safeText(withoutAddress(closeReason)))} ` +
           `model=${JSON.stringify(machine.model)} profile=${machine.profile} art=${machine.art} hwId=${machine.hwId} ` +
           `fw=${JSON.stringify(machine.fw)}`
       );
