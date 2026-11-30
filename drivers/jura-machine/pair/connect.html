@@ -27,12 +27,13 @@
 
   .picker { margin: 20px 30px; text-align: left; }
   .picker p { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0 0 12px; }
-  .picker select, .picker input[type="text"] {
+  .picker .error-box { margin: 0 0 12px; }
+  .picker select, .picker input[type="text"], .picker input[type="password"] {
     width: 100%; padding: 10px 12px; font-size: 14px; margin-top: 4px;
     border: 1px solid var(--border); border-radius: 100px; font-family: inherit; color: var(--text);
     background: #fff;
   }
-  .picker input[type="text"]:focus { outline: none; border-color: var(--brand-light); }
+  .picker input[type="text"]:focus, .picker input[type="password"]:focus { outline: none; border-color: var(--brand-light); }
 
   .btn {
     font-family: inherit; font-size: 14px; font-weight: 600;
@@ -48,7 +49,7 @@
 
 <div id="picker" class="picker" style="display:none">
   <p>Couldn't auto-detect this machine's exact model from its article
-     number. Pick the closest match — you can correct it later in the
+     number. Pick the closest match. You can correct it later in the
      device settings if brewing looks off.</p>
   <select id="model-select"></select>
   <div style="text-align:center">
@@ -59,7 +60,8 @@
 <div id="pinPrompt" class="picker" style="display:none">
   <p>This machine has a security PIN set (configured via the J.O.E.
      app). Enter it to pair.</p>
-  <input id="pin-input" type="text" inputmode="numeric" placeholder="PIN">
+  <div id="pin-error" class="error-box" style="display:none"></div>
+  <input id="pin-input" type="password" autocomplete="off" inputmode="numeric" placeholder="PIN">
   <div style="text-align:center">
     <button id="pin-submit" class="btn btn-primary">Connect</button>
   </div>
@@ -93,13 +95,27 @@
     document.getElementById('retry').style.display = 'inline-block';
   }
 
-  function showPinPrompt() {
+  // `rejected` is true when the machine turned down a PIN that was typed in
+  // this prompt: the masked wrong PIN must not stay in the field, and the
+  // user needs to see why the prompt is back. The first time the prompt
+  // appears (the machine turned down the empty default) it stays as it was.
+  function showPinPrompt(rejected) {
     hideAllPanels();
     document.getElementById('pinPrompt').style.display = 'block';
+    const pinError = document.getElementById('pin-error');
+    if (rejected) {
+      document.getElementById('pin-input').value = '';
+      pinError.textContent = 'That PIN was not accepted. Check it in the J.O.E. app and try again.';
+      pinError.style.display = 'block';
+    } else {
+      pinError.style.display = 'none';
+    }
     document.getElementById('pin-input').focus();
   }
 
-  function runHandshake(pin) {
+  // `fromPinPrompt` is true when `pin` was typed in the PIN prompt, false for
+  // the empty default that is tried first.
+  function runHandshake(pin, fromPinPrompt) {
     hideAllPanels();
     document.getElementById('spinner').style.display = 'block';
     document.getElementById('prompt').style.display = 'block';
@@ -120,6 +136,12 @@
             // device.js's _buildClient.
             pin: paired.pin || '',
             profileCode: paired.profileCode,
+            // What discovery read off the machine, kept so a user can tell
+            // us which model this is (device.js logs it on init). Left out
+            // for a machine entered by IP address: it was never discovered.
+            ...(paired.articleNumber ? { articleNumber: paired.articleNumber } : {}),
+            ...(paired.hwId ? { hwId: paired.hwId } : {}),
+            ...(paired.fw ? { fw: paired.fw } : {}),
           },
           settings: {
             address: paired.address,
@@ -139,7 +161,7 @@
         // rejection reason is a genuine error with nothing the user can
         // retry their way out of here.
         if (message.includes('WRONG_PIN')) {
-          showPinPrompt();
+          showPinPrompt(fromPinPrompt);
         } else {
           showError(message);
         }
@@ -212,10 +234,13 @@
     // sending it through and getting a confusing downstream failure.
     const pin = document.getElementById('pin-input').value.trim();
     if (pin.includes(',')) {
+      const pinError = document.getElementById('pin-error');
+      pinError.textContent = 'A PIN cannot contain a comma.';
+      pinError.style.display = 'block';
       document.getElementById('pin-input').focus();
       return;
     }
-    runHandshake(pin);
+    runHandshake(pin, true);
   });
   document.getElementById('pin-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') document.getElementById('pin-submit').click();

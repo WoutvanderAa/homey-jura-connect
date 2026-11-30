@@ -65,7 +65,7 @@
 <div class="manual">
   <hr>
   <p>Machine not found automatically (e.g. on a different VLAN/subnet)?
-     Enter its IP address directly — you can find it in your router's
+     Enter its IP address directly. You can find it in your router's
      DHCP client list or the J.O.E. app's network settings.</p>
   <div class="row">
     <input id="manual-ip" type="text" placeholder="192.168.1.50" inputmode="decimal">
@@ -99,7 +99,7 @@
     machines.forEach((m) => {
       const row = document.createElement('div');
       row.className = 'machine';
-      const modelLabel = m.detectedModel ? m.detectedModel.label : 'model not recognised — pick manually next';
+      const modelLabel = m.detectedModel ? m.detectedModel.label : 'Model not recognised: you pick it on the next screen';
 
       // Built with createElement/textContent, not innerHTML: m.name and
       // m.fw come straight off the UDP discovery reply (lib/discovery.js's
@@ -114,7 +114,7 @@
       nameEl.textContent = m.name || 'Jura machine';
       const metaEl = document.createElement('div');
       metaEl.className = 'meta';
-      metaEl.textContent = m.address + ' · ' + (m.fw || '') + (m.articleNumber ? ' · art. ' + m.articleNumber : '');
+      metaEl.textContent = m.address + ' · ' + (m.fw || '') + (m.articleNumber ? ' · art. ' + m.articleNumber : '') + (m.hwId ? ' · hwId ' + m.hwId : '');
       const modelEl = document.createElement('div');
       modelEl.className = 'meta';
       modelEl.textContent = modelLabel;
@@ -136,10 +136,12 @@
           Homey.emit('select_machine', m)
             .then(() => Homey.showView('connect'))
             .catch((err) => {
+              if (typeof Homey.setNavigationCloseable === 'function') Homey.setNavigationCloseable(true);
               status.className = 'status error';
               status.textContent = 'Could not select machine: ' + (err && err.message ? err.message : err);
             });
         } catch (e) {
+          if (typeof Homey.setNavigationCloseable === 'function') Homey.setNavigationCloseable(true);
           status.className = 'status error';
           status.textContent = 'Error on click: ' + (e && e.message ? e.message : e);
         }
@@ -168,7 +170,11 @@
   function connectManually() {
     const errEl = document.getElementById('manual-err');
     errEl.style.display = 'none';
-    const address = document.getElementById('manual-ip').value.trim();
+    // A comma counts as a dot: the input listener below swaps it while typing,
+    // this covers a value that was set without an input event.
+    const field = document.getElementById('manual-ip');
+    const address = field.value.trim().replace(/,/g, '.');
+    field.value = address;
     const m = IPV4_RE.exec(address);
     if (!m || m.slice(1).some((part) => Number(part) > 255)) {
       errEl.textContent = 'Enter a valid IPv4 address, e.g. 192.168.1.50';
@@ -179,12 +185,30 @@
     Homey.emit('select_machine', { address })
       .then(() => Homey.showView('connect'))
       .catch((err) => {
+        if (typeof Homey.setNavigationCloseable === 'function') Homey.setNavigationCloseable(true);
         errEl.textContent = (err && err.message) ? err.message : String(err);
         errEl.style.display = 'block';
       });
   }
 
   document.getElementById('manual-connect').addEventListener('click', connectManually);
+
+  // The field opens a number keyboard (inputmode="decimal"), and on a phone set to
+  // for example Dutch or German that keyboard has a comma instead of a dot. Show the
+  // dot as soon as a comma is typed or pasted, so the field reads as a normal IPv4
+  // address. Only rewrite when there is a comma: setting the value on every keystroke
+  // can disturb the caret on iOS. The length stays the same, so the caret is put back.
+  document.getElementById('manual-ip').addEventListener('input', () => {
+    const field = document.getElementById('manual-ip');
+    if (field.value.indexOf(',') === -1) return;
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    field.value = field.value.replace(/,/g, '.');
+    if (typeof field.setSelectionRange === 'function' && typeof start === 'number' && typeof end === 'number') {
+      field.setSelectionRange(start, end);
+    }
+  });
+
   document.getElementById('manual-ip').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') connectManually();
   });

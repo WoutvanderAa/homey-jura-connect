@@ -15,11 +15,11 @@ const DISCOVER_TIMEOUT_MS = 15000;
 const UNKNOWN_MODEL_NAME = 'Jura Smart Connect (model unknown)';
 
 // lib/models.js ends the label of a model that nobody has verified yet with
-// this suffix, which starts with an em-dash. The name of a device is shown to
-// the user and an em-dash does not belong there, so the name is the label
+// this suffix (displayLabel in lib/models.js). The name of a device is shown to
+// the user and the suffix does not belong there, so the name is the label
 // without the suffix, with nothing in its place. lib/models.js stays as it is,
 // because the WiFi pair view uses the same label.
-const EXPERIMENTAL_SUFFIX = ' \u2014 experimental, untested';
+const EXPERIMENTAL_SUFFIX = ', experimental, untested';
 
 function plainLabel(label) {
   return label.endsWith(EXPERIMENTAL_SUFFIX) ? label.slice(0, -EXPERIMENTAL_SUFFIX.length) : label;

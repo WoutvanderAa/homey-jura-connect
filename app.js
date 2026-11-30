@@ -2,6 +2,10 @@
 
 const { App } = require('homey');
 const models = require('./lib/models');
+const profileLib = require('./lib/profile');
+const brewChoices = require('./lib/brewChoices');
+const { cupCount, COUNT_TEXT } = require('./lib/brewSeries');
+const { waterAmount } = require('./lib/brewAmount');
 
 class JuraConnectApp extends App {
 
@@ -18,23 +22,88 @@ class JuraConnectApp extends App {
     };
 
     brewAction.registerRunListener(async (args) => {
+      // First, before any check: without this line a brew from this card cannot
+      // be told apart from a button in a diagnostics report, and a refused card
+      // would leave no trace at all. Only ids and numbers, no name or address.
+      args.device.log(
+        `flow brew_product product=${args.product.id} ml=${Number.isFinite(args.ml) ? args.ml : '-'} ` +
+          `strength=${(args.strength && args.strength.id) || '-'}`
+      );
       const overrides = {};
-      if (args.strength && args.strength.id) {
-        overrides.coffee_strength = args.strength.id;
+      if (args.strength && args.strength.id === brewChoices.GROUND_COFFEE_ID) {
+        // Experimental "Ground coffee": only for the products in the allow-list
+        // of lib/brewChoices.js, checked against the product selected now.
+        // Anything else is refused, so beans are never brewed while the card
+        // says "Ground coffee".
+        const profile = getDeviceProfile(args.device);
+        if (!brewChoices.groundCoffeeOffered(profile, args.product.id)) {
+          const product = profile.products.find((p) => p.name === args.product.id);
+          throw new Error(
+            `Pick the strength again in this card: "Ground coffee" is not available for ${
+              (product && product.rawName.trim()) || args.product.id
+            }.`
+          );
+        }
+        overrides.ground_coffee = true;
+      } else if (args.strength && args.strength.id) {
+        // The strength argument keeps its value when the user changes the
+        // product in the same card, so check it against the product that is
+        // selected now (same lookup as the strength autocomplete below). A
+        // product without an adjustable strength just ignores it (the
+        // argument is optional); one that has it but not this level fails
+        // with a sentence, before anything is sent.
+        const product = getDeviceProfile(args.device).products.find((p) => p.name === args.product.id);
+        const strengthParam = product && product.params.find((p) => p.kind === 'coffee_strength');
+        if (strengthParam) {
+          if (!strengthParam.items.some((it) => it.name === args.strength.id)) {
+            throw new Error(
+              `Pick the strength again in this card: "${args.strength.id}" is not available for ${product.rawName}.`
+            );
+          }
+          overrides.coffee_strength = args.strength.id;
+        }
       }
+      const amount = waterAmount(getDeviceProfile(args.device), args.product.id, args.ml);
+      if (amount !== null) overrides.water_amount = amount;
       await args.device.brew(args.product.id, overrides);
       return true;
     });
 
+    // Only products whose recipe builds without any override are offered: a
+    // product that cannot be built (EF562's 2 Ristretti, whose default
+    // temperature is not one of its items) would fail on every run.
+    const buildsWithoutOverrides = (product) => {
+      try {
+        profileLib.buildRecipeHex(product, {});
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    // The 2x products are named "2 Espressi" or "2 Coffee" on the machine, so a
+    // search for "espresso" would miss them: they also match "2x espresso" and
+    // "2x coffee". Shared by both product pickers so they stay the same.
+    const matchesProductQuery = (profile, product, q) => {
+      if (!q || product.rawName.toLowerCase().includes(q) || product.name.includes(q)) return true;
+      const doubles = brewChoices.doubleProducts(profile);
+      return (
+        (doubles.espresso === product && '2x espresso'.includes(q)) ||
+        (doubles.coffee === product && '2x coffee'.includes(q))
+      );
+    };
+
     // The brewable set differs per profile (EF533 vs EF533V2 vs ...),
     // so the picker is filled from the device's own profile rather
-    // than a fixed list -- see lib/profiles/*.js for what each has.
+    // than a fixed list -- see lib/profiles/*.js for what each has. The
+    // active products, plus the few inactive ones lib/brewChoices.js names.
     brewAction.registerArgumentAutocompleteListener('product', async (query, args) => {
       const profile = getDeviceProfile(args.device);
       const q = query.trim().toLowerCase();
-      return profile.products
-        .filter((p) => p.active !== false)
-        .filter((p) => !q || p.rawName.toLowerCase().includes(q) || p.name.includes(q))
+      return brewChoices
+        .offeredProducts(profile)
+        .filter(buildsWithoutOverrides)
+        .filter((p) => matchesProductQuery(profile, p, q))
         .map((p) => ({ id: p.name, name: p.rawName }));
     });
 
@@ -55,9 +124,19 @@ class JuraConnectApp extends App {
       const strengthParam = product && product.params.find((p) => p.kind === 'coffee_strength');
       if (!strengthParam) return [];
       const q = query.trim().toLowerCase();
-      return strengthParam.items
+      const choices = strengthParam.items
         .filter((it) => !q || it.name.toLowerCase().includes(q))
         .map((it) => ({ id: it.name, name: prettify(it.name) }));
+      if (brewChoices.groundCoffeeOffered(profile, product.name)) {
+        // Experimental, only on the C3 (see lib/brewChoices.js).
+        const i18n = this.homey.i18n;
+        const nl = i18n && typeof i18n.getLanguage === 'function' && i18n.getLanguage() === 'nl';
+        const label = nl ? 'Gemalen koffie' : 'Ground coffee';
+        if (!q || label.toLowerCase().includes(q) || brewChoices.GROUND_COFFEE_ID.includes(q)) {
+          choices.push({ id: brewChoices.GROUND_COFFEE_ID, name: label });
+        }
+      }
+      return choices;
     });
 
     // Every custom alarm_*_true/_false trigger fires on its own (Homey
@@ -123,6 +202,77 @@ class JuraConnectApp extends App {
       'jura_maintenance_descale_crossed_above',
       'jura_maintenance_descale_above'
     );
+
+    // Ready state (see _updateReadiness in device.js). The trigger
+    // machine_became_ready is fired by the device itself and needs no
+    // listener; only the condition is answered here.
+    this.homey.flow
+      .getConditionCard('machine_is_ready')
+      .registerRunListener(async ({ device }) => device.isReadyToBrew());
+
+    // "Brew a product several times" and its stop card. The run listener
+    // repeats the strength check of brew_product on purpose, but not the
+    // "Ground coffee" choice: that one is refused here. Cup 1 goes out through
+    // device.startBrewSeries; the device sends the next cups itself.
+    const seriesAction = this.homey.flow.getActionCard('brew_series');
+
+    seriesAction.registerRunListener(async (args) => {
+      // A flow token can bypass the min and max of the number field.
+      const count = cupCount(args.count);
+      if (count === null) throw new Error(COUNT_TEXT);
+      if (args.strength && args.strength.id === brewChoices.GROUND_COFFEE_ID) {
+        throw new Error(
+          'Ground coffee is only possible in "Brew a product", one cup at a time. Pick the strength again in this card.'
+        );
+      }
+      const overrides = {};
+      if (args.strength && args.strength.id) {
+        const product = getDeviceProfile(args.device).products.find((p) => p.name === args.product.id);
+        const strengthParam = product && product.params.find((p) => p.kind === 'coffee_strength');
+        if (strengthParam) {
+          if (!strengthParam.items.some((it) => it.name === args.strength.id)) {
+            throw new Error(
+              `Pick the strength again in this card: "${args.strength.id}" is not available for ${product.rawName}.`
+            );
+          }
+          overrides.coffee_strength = args.strength.id;
+        }
+      }
+      const amount = waterAmount(getDeviceProfile(args.device), args.product.id, args.ml);
+      if (amount !== null) overrides.water_amount = amount;
+      await args.device.startBrewSeries(args.product.id, overrides, count);
+      return true;
+    });
+
+    // Same product and strength lists as brew_product.
+    seriesAction.registerArgumentAutocompleteListener('product', async (query, args) => {
+      const profile = getDeviceProfile(args.device);
+      const q = query.trim().toLowerCase();
+      return brewChoices
+        .offeredProducts(profile)
+        .filter(buildsWithoutOverrides)
+        .filter((p) => matchesProductQuery(profile, p, q))
+        .map((p) => ({ id: p.name, name: p.rawName }));
+    });
+
+    seriesAction.registerArgumentAutocompleteListener('strength', async (query, args) => {
+      if (!args.product) return [];
+      const profile = getDeviceProfile(args.device);
+      const product = profile.products.find((p) => p.name === args.product.id);
+      const strengthParam = product && product.params.find((p) => p.kind === 'coffee_strength');
+      if (!strengthParam) return [];
+      const q = query.trim().toLowerCase();
+      return strengthParam.items
+        .filter((it) => !q || it.name.toLowerCase().includes(q))
+        .map((it) => ({ id: it.name, name: prettify(it.name) }));
+    });
+
+    this.homey.flow.getActionCard('stop_brew_series').registerRunListener(async (args) => {
+      args.device.stopBrewSeries();
+      return true;
+    });
+
+    // brew_series_ended is fired by the device itself and needs no listener.
   }
 
 }

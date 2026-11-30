@@ -46,13 +46,13 @@
     "en": "Fixed app icon rendering blank on the Store listing; fixed pairing prompt assuming an OK button that not every model has; documented the multi-minute alarm-update delay as a machine/dongle quirk, not a bug; new driver image and app banner (real photos, per App Store guidelines); shortened app description."
   },
   "0.3.2": {
-    "en": "Fixed both app icon and driver flow-card icons rendering invisible/blank on the live listing — Homey masks icons by CSS luminance, not simple rasterization, so the fill needed to be white; the driver icon file also didn't exist at all until now."
+    "en": "Fixed both app icon and driver flow-card icons rendering invisible/blank on the live listing. Homey masks icons by CSS luminance, not simple rasterization, so the fill needed to be white; the driver icon file also didn't exist at all until now."
   },
   "0.4.0": {
     "en": "Added alarm_outlet_missing and alarm_rear_cover_missing capabilities with flow triggers/conditions, covering ~96-97% of bundled profiles on the same survey-then-add pattern as the existing tray/water/beans alarms."
   },
   "0.4.1": {
-    "en": "Fixed all capability icons rendering as empty/missing placeholders — a stray double-hyphen inside the SVG comments broke the XML parsing. Also added icons for the three maintenance-percent capabilities and gave the beans icon a proper crease."
+    "en": "Fixed all capability icons rendering as empty/missing placeholders. A stray double-hyphen inside the SVG comments broke the XML parsing. Also added icons for the three maintenance-percent capabilities and gave the beans icon a proper crease."
   },
   "0.5.0": {
     "en": "Fixed brew() sometimes reporting a genuinely successful brew as failed right after the machine woke from energy-safe mode. Added quick-access Coffee/Espresso buttons on the device tile, with optional ml overrides in device settings.",
@@ -101,5 +101,49 @@
   "0.12.2": {
     "en": "Brewing several drinks in a row from a flow works again: the app no longer mistakes the machine's quiet period while brewing for a lost connection.",
     "nl": "Meerdere dranken achter elkaar zetten via een flow werkt weer: de app ziet de stille periode tijdens het zetten niet meer aan voor een verbroken verbinding."
+  },
+  "0.13.0": {
+    "en": "Much more reliable over WiFi: one steady connection, calm reconnects after the machine was off or busy, alarms within seconds straight from the machine, and a tile that says when the machine is switched off. Brewing is safer: a brew command is never sent late, twice, or while the machine is still busy, and the app says plainly when it was not sent. Maintenance percentages now also appear under Statistics.",
+    "nl": "Veel betrouwbaarder via WiFi: één stabiele verbinding, rustig opnieuw verbinden als de machine uit of bezig was, alarmen binnen een paar seconden rechtstreeks van de machine, en een tegel die zegt wanneer de machine is uitgezet. Zetten is veiliger: een zetopdracht gaat nooit te laat, dubbel of terwijl de machine nog bezig is de deur uit, en de app zegt eerlijk wanneer hij niet verstuurd is. De onderhoudspercentages staan nu ook onder Statistieken."
+  },
+  "0.13.1": {
+    "en": "Easier to add new machines: the pairing screen and the app log now show the hardware code (hwId) of each machine found, and GitHub has a form for model requests. Safer pairing: the PIN is hidden while you type it, an address you type in must be a local network IPv4 address, and control characters from the network are filtered out. Fixes: coffee and espresso can now be brewed on the Z10 (EB/EC), S10 and E10 (experimental), switching on no longer raises Needs attention on some models, water amounts are checked when you save them, the Brew a product card only offers drinks your machine can make, and a few smaller fixes for pairing, the tile and maintenance values.",
+    "nl": "Nieuwe machines zijn makkelijker toe te voegen: het koppelscherm en de app-log tonen nu de hardwarecode (hwId) van elke gevonden machine, en op GitHub staat een formulier om een model aan te vragen. Veiliger koppelen: de PIN is verborgen tijdens het typen, een adres dat je intypt moet een IPv4-adres op je lokale netwerk zijn, en stuurtekens uit het netwerk worden weggefilterd. Opgelost: koffie en espresso zijn nu te zetten op de Z10 (EB/EC), S10 en E10 (experimenteel), aanzetten geeft op sommige modellen geen \"Heeft aandacht nodig\" meer, waterhoeveelheden worden bij het opslaan gecontroleerd, de kaart \"Zet een product\" biedt alleen dranken aan die je machine kan maken, en een paar kleinere reparaties voor koppelen, de tegel en onderhoudswaarden."
+  },
+  "0.14.0": {
+    "en": "New: the trigger \"Machine became ready to brew\", the condition \"Machine is ready to brew\" and the triggers \"Cleaning finished\" and \"Descaling finished\". The app no longer sends a brew command when the machine asks for water or an empty tray, is not ready yet or is switching off. It tells you why. You can turn this off in the settings. A brew is also refused while the machine is busy with a drink or rinse whose start the app missed. Homey's own on/off triggers now work. Opening the menu on the machine no longer turns on \"Needs attention\". The E4 now has 2x Espresso and 2x Coffee in \"Brew a product\".",
+    "nl": "Nieuw: de trigger \"Machine werd klaar om te zetten\", de voorwaarde \"Machine is klaar om te zetten\" en de triggers \"Reinigen klaar\" en \"Ontkalken klaar\". De app verstuurt geen zetopdracht meer als de machine om water of een lege bak vraagt, nog niet klaar is of uitgaat. Je ziet dan waarom. Dit kun je uitzetten in de instellingen. Is de machine bezig met een kop of spoeling waarvan de app het begin miste, dan wordt een zetopdracht ook geweigerd. De aan/uit-triggers van Homey werken nu. Het menu op de machine zet \"Heeft aandacht nodig\" niet meer aan. De E4 heeft nu 2x Espresso en 2x Coffee in \"Zet een product\"."
+  },
+  "0.15.0": {
+    "en": "New: the action \"Brew a product several times\". The app brews the cups one after another and waits until the machine is ready again before each next cup. It stops when the machine asks for something or switches off, and the new trigger \"A brew series ended\" tells you how it went. There is also a card to stop a series. Machines that have them now get the buttons \"Brew 2x espresso\" and \"Brew 2x coffee\". \"Brew a product\" and \"Brew a product several times\" also get an optional amount in ml. Left empty, nothing changes.",
+    "nl": "Nieuw: de actie \"Zet een product meerdere keren\". De app zet de koppen na elkaar en wacht voor elke volgende kop tot de machine weer klaar is. Hij stopt als de machine om iets vraagt of uitgaat, en de nieuwe trigger \"Een zetreeks is afgelopen\" vertelt hoe het ging. Er is ook een kaart om een reeks te stoppen. Machines die ze hebben krijgen nu de knoppen \"Zet 2x espresso\" en \"Zet 2x koffie\". \"Zet een product\" en \"Zet een product meerdere keren\" krijgen ook een optionele hoeveelheid in ml. Laat je die leeg, dan verandert er niets."
+  },
+  "0.15.1": {
+    "en": "Fix: \"Brew a product several times\" no longer stops after the first cup when the machine only announces that it is switching off. The series now waits until the machine is ready again, and stops only when the machine really switches off.",
+    "nl": "Opgelost: \"Zet een product meerdere keren\" stopt niet meer na de eerste kop als de machine alleen aankondigt dat hij uitgaat. De reeks wacht nu tot de machine weer klaar is en stopt alleen als de machine echt uitgaat."
+  },
+  "0.15.2": {
+    "en": "The Jura E4 now also gets the buttons \"Brew 2x espresso\" and \"Brew 2x coffee\".",
+    "nl": "De Jura E4 krijgt nu ook de knoppen \"Zet 2x espresso\" en \"Zet 2x koffie\"."
+  },
+  "0.15.3": {
+    "en": "\"Brew a product several times\" now goes up to 10 cups (was 5).",
+    "nl": "\"Zet een product meerdere keren\" gaat nu tot 10 koppen (was 5)."
+  },
+  "0.15.4": {
+    "en": "The Jura C3 is now a confirmed model.",
+    "nl": "De Jura C3 is nu een bevestigd model."
+  },
+  "0.15.5": {
+    "en": "Test: on the Jura C3, \"Brew a product\" can brew coffee or espresso with ground coffee (experimental).",
+    "nl": "Test: op de Jura C3 kan \"Zet een product\" koffie of espresso met gemalen koffie zetten (experimenteel)."
+  },
+  "0.15.6": {
+    "en": "New settings \"2x Coffee (ml)\" and \"2x Espresso (ml)\" for the 2x buttons. Left at 0, nothing changes.",
+    "nl": "Nieuwe instellingen \"2x koffie (ml)\" en \"2x espresso (ml)\" voor de 2x-knoppen. Op 0 verandert er niets."
+  },
+  "0.15.7": {
+    "en": "Diagnostics reports now show the model, article number and firmware of your machine. That makes it quicker to confirm a new model. The amount settings now explain better what they apply to, and searching for espresso in \"Brew a product\" also finds the 2x espresso.",
+    "nl": "Diagnoserapporten tonen nu het model, het artikelnummer en de firmware van je machine. Zo kan een nieuw model sneller bevestigd worden. De instellingen voor de hoeveelheid leggen nu beter uit waarvoor ze gelden, en zoeken op espresso in \"Zet een product\" vindt ook de 2x espresso."
   }
 }

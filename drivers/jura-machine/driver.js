@@ -3,7 +3,8 @@
 const { Driver } = require('homey');
 const discovery = require('../../lib/discovery');
 const models = require('../../lib/models');
-const { JuraClient } = require('../../lib/juraClient');
+const { assertLocalAddress } = require('../../lib/address');
+const { JuraClient, isMachineClosedError } = require('../../lib/juraClient');
 
 class JuraMachineDriver extends Driver {
 
@@ -23,11 +24,27 @@ class JuraMachineDriver extends Driver {
   async onPair(session) {
     let discovered = [];
     let selectedMachine = null;
+    // The client of the pairing that is running: client.pair waits up to 60 s
+    // for the confirm on the machine, and the dongle allows one TCP session, so
+    // a pair dialog that is closed (see 'disconnect' below) or a second 'pair'
+    // must end it, or the next attempt is refused.
+    let activeClient = null;
 
     session.setHandler('discover', async () => {
       this.log('Pair: broadcasting UDP discovery...');
       discovered = await discovery.discover({ timeoutMs: 4000, repeats: 3 });
       this.log(`Pair: found ${discovered.length} machine(s)`);
+      // One line per machine, so a user with a model that is not in
+      // lib/models.js yet can tell us its article number and hwId. Never the
+      // name (can be a person's name) and never the address.
+      for (const m of discovered) {
+        const found = models.modelForArticle(m.articleNumber);
+        this.log(
+          `Pair: machine art. ${m.articleNumber || 'unknown'}, hwId ${m.hwId || 'unknown'}, fw ${m.fw || 'unknown'}: ${
+            found ? found.label : 'not recognised'
+          }`
+        );
+      }
       return discovered.map((m) => {
         const model = models.modelForArticle(m.articleNumber);
         return {
@@ -64,6 +81,9 @@ class JuraMachineDriver extends Driver {
     // straight to the handshake.
     session.setHandler('select_machine', async (selected) => {
       const found = discovered.find((m) => m.address === selected.address);
+      // Not one of the machines the scan found: the address was typed in
+      // (start.html's manual field), so it must be one on the local network.
+      if (!found) assertLocalAddress(selected.address);
       selectedMachine = found
         ? { ...found, detectedModel: models.modelForArticle(found.articleNumber) }
         : selected;
@@ -85,13 +105,14 @@ class JuraMachineDriver extends Driver {
     // in GitHub issue #4. Resending the pin on every reconnect after
     // that is not explicitly confirmed.
     session.setHandler('pair', async ({ manualProfileCode, pin } = {}) => {
+      if (activeClient) await activeClient.close().catch(() => {});
       const machine = selectedMachine;
       if (!machine) throw new Error('No machine selected, please go back and pick one');
 
       const profileCode =
         manualProfileCode || (machine.detectedModel && machine.detectedModel.profileCode);
       if (!profileCode) {
-        throw new Error('No machine profile selected — please pick one from the list');
+        throw new Error('No machine profile selected. Please pick one from the list');
       }
       const profile = models.getProfile(profileCode);
       const connId = JuraClient.randomConnId();
@@ -108,6 +129,7 @@ class JuraMachineDriver extends Driver {
       });
 
       try {
+        activeClient = client;
         const result = await client.pair(60000, (msg) => {
           session.emit('prompt', msg).catch(() => {});
         });
@@ -122,7 +144,7 @@ class JuraMachineDriver extends Driver {
               `Machine accepted pairing but sent an unusable token (length ${result.hashLength}). Please report this.`
             );
           }
-          throw new Error('Machine accepted pairing but returned no auth hash — please retry.');
+          throw new Error('Machine accepted pairing but returned no auth hash. Please retry.');
         }
         return {
           address: machine.address,
@@ -139,9 +161,28 @@ class JuraMachineDriver extends Driver {
           hwId: machine.hwId,
           fw: machine.fw,
         };
+      } catch (err) {
+        // The machine reset or closed the connection while we waited for the
+        // user to confirm on it (or to accept a first connection): the raw
+        // text of the socket goes to the log, the user gets a sentence. A
+        // PairingTimeout and the handler's own errors are passed on as they are.
+        if (isMachineClosedError(err)) {
+          this.error('Pair: the machine ended the connection:', err.message);
+          throw new Error(
+            'The machine ended the connection during pairing. Confirm the Connect prompt on the machine, close the J.O.E. app if it is connected, and try again.'
+          );
+        }
+        throw err;
       } finally {
+        if (activeClient === client) activeClient = null;
         await client.close().catch(() => {});
       }
+    });
+
+    // The pair dialog was closed: end the pairing that is still waiting, so the
+    // dongle is free again for the next attempt at once.
+    session.setHandler('disconnect', async () => {
+      if (activeClient) await activeClient.close().catch(() => {});
     });
 
   }
