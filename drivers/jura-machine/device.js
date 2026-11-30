@@ -2792,7 +2792,7 @@ class JuraMachineDevice extends Device {
     } catch (err) {
       series.sending = false;
       const stopped = series.cancelled !== null;
-      const reason = series.cancelled ?? ((err && err.message) || INTERNAL_TEXT);
+      const reason = (series.cancelled !== null && series.cancelled !== undefined) ? series.cancelled : ((err && err.message) || INTERNAL_TEXT);
       this._endBrewSeries(series, { reason: safeText(reason, UNAVAILABLE_TEXT_MAX), notify: !stopped });
       return;
     }
