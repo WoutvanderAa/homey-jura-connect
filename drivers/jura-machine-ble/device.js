@@ -57,7 +57,7 @@ const TOTAL_BREWS_MAX = 1000000;
 
 // The figures of client.takeStats() that add up over polls (see _bankStats).
 // The longest heartbeat gap is a maximum, not a sum, and is handled apart.
-const HEALTH_SUM_KEYS = ['connects', 'gattOps', 'gattErrors', 'timeouts', 'closeFailures', 'lateConnects', 'heartbeats', 'statsPolls', 'statsRuns'];
+const HEALTH_SUM_KEYS = ['connects', 'gattOps', 'gattErrors', 'timeouts', 'closeFailures', 'lateConnects', 'heartbeats', 'hbMissed', 'statsPolls', 'statsRuns'];
 
 // The characteristics and the booleans of the probe line (see probeFields), as
 // takeProbe() of the client names them. probeEvent in lib/bleLog.js has the
@@ -571,7 +571,7 @@ class JuraMachineBleDevice extends Device {
    * so a report can be searched and parsed:
    *
    *   health polls=ok:N,fail:N,nogo:N connects=N gattOps=N gattErrors=N timeouts=N
-   *   closeFailures=N lateConnects=N heartbeats=N hbMaxGapMs=N statsPolls=N
+   *   closeFailures=N lateConnects=N heartbeats=N hbMissed=N hbMaxGapMs=N statsPolls=N
    *   statsRuns=N close=client|peer|CODE total=N|none statsOff=none|word,word
    *
    * (one line; broken here for width). Everything counts the time since the
@@ -600,7 +600,7 @@ class JuraMachineBleDevice extends Device {
         `health polls=ok:${polls.ok},fail:${polls.fail},nogo:${polls.nogo} connects=${stats.connects} ` +
           `gattOps=${stats.gattOps} gattErrors=${stats.gattErrors} timeouts=${stats.timeouts} ` +
           `closeFailures=${stats.closeFailures} lateConnects=${stats.lateConnects} heartbeats=${stats.heartbeats} ` +
-          `hbMaxGapMs=${stats.hbMaxGapMs} statsPolls=${stats.statsPolls} statsRuns=${stats.statsRuns} ` +
+          `hbMissed=${stats.hbMissed} hbMaxGapMs=${stats.hbMaxGapMs} statsPolls=${stats.statsPolls} statsRuns=${stats.statsRuns} ` +
           `close=${close} total=${this._lastTotal === null ? 'none' : this._lastTotal} ` +
           `statsOff=${off.length > 0 ? off.join(',') : 'none'}`
       ));
