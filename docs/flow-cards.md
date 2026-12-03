@@ -11,8 +11,8 @@ The amount works as described under [Settings](#settings).
 
 New in 0.16.0, on "Brew a product" and on "Brew a product several times". Both fields are optional.
 
-- Milk is a number of seconds. An empty field or 0 keeps the machine's own setting.
-- Temperature is a list filled from the drink you picked: Low, Normal or High, or only Normal and High when the drink has no Low. An empty field keeps the machine's own setting.
+- Milk is a number of seconds. An empty field or 0 uses Jura's standard for that drink on your model, not what you set on the machine itself.
+- Temperature is a list filled from the drink you picked: Low, Normal or High, or only Normal and High when the drink has no Low. An empty field uses Jura's standard for that drink on your model.
 - A milk time outside what the drink allows on your machine gives a message and nothing is brewed. The same goes for a temperature that the drink does not have, for example after you changed the drink in the same card: pick it again.
 - A drink without milk or without a temperature ignores the field.
 - Some drinks make milk and milk foam as two separate steps. If only one of the two is used by the drink, the milk time sets that step. If both are used, you get a message and nothing is brewed: leave Milk empty.
