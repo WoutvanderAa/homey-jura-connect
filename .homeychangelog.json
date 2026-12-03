@@ -145,5 +145,10 @@
   "0.15.7": {
     "en": "Diagnostics reports now show the model, article number and firmware of your machine. That makes it quicker to confirm a new model. The amount settings now explain better what they apply to, and searching for espresso in \"Brew a product\" also finds the 2x espresso. Switching the machine on or off from Homey now shows a clear message instead of a code.",
     "nl": "Diagnoserapporten tonen nu het model, het artikelnummer en de firmware van je machine. Zo kan een nieuw model sneller bevestigd worden. De instellingen voor de hoeveelheid leggen nu beter uit waarvoor ze gelden, en zoeken op espresso in \"Zet een product\" vindt ook de 2x espresso. Aan- of uitzetten via Homey toont nu een duidelijke melding in plaats van een code."
+  },
+  "0.16.0": {
+    "en": "\"Brew a product\" and \"Brew a product several times\" can now also set the milk time in seconds and the temperature, for drinks that have them. The app is now also in German, and its messages and pairing screens now follow the language of your Homey: English, Dutch or German.",
+    "nl": "\"Zet een product\" en \"Zet een product meerdere keren\" kunnen nu ook de melktijd in seconden en de temperatuur instellen, bij dranken die dat hebben. De app is nu ook in het Duits, en meldingen en koppelschermen volgen nu de taal van je Homey: Engels, Nederlands of Duits.",
+    "de": "„Produkt zubereiten“ und „Produkt mehrmals zubereiten“ können jetzt auch die Milch in Sekunden und die Temperatur einstellen, bei Getränken, die das haben. Die App gibt es jetzt auch auf Deutsch, und Meldungen und die Bildschirme beim Hinzufügen folgen der Sprache deines Homey: Englisch, Niederländisch oder Deutsch."
   }
 }

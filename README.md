@@ -4,7 +4,7 @@
 
 Control your Jura coffee machine from Homey: brew drinks, see alarms for water, beans and the tray,
 and follow the cleaning, filter and descaling status. It needs Jura's WiFi Connect dongle and talks
-to it directly over your home network. Fully local: no cloud, no Jura account.
+to it directly over your home network. Fully local: no cloud, no Jura account. Available in English, Dutch and German.
 
 > This app is not made by, affiliated with, or endorsed by Jura Elektroapparate AG. "Jura" is a
 > trademark of Jura Elektroapparate AG; this app is an independent, community-driven project.
@@ -15,7 +15,7 @@ You need a Jura machine with the WiFi Connect dongle, already set up on your net
 J.O.E. app.
 
 - Live version (0.13.1): **https://homey.app/a/nl.brokebyte.juraconnect/**
-- Test version (0.15.x, has the newest features): **https://homey.app/a/nl.brokebyte.juraconnect/test/**
+- Test version (0.16.x, has the newest features): **https://homey.app/a/nl.brokebyte.juraconnect/test/**
 
 This README describes the test version. Not in the live version yet, among other things:
 
