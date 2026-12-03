@@ -1065,12 +1065,12 @@
           "nl": "Zet een product"
         },
         "titleFormatted": {
-          "en": "Brew [[product]] at strength [[strength]], [[ml]] ml",
-          "nl": "Zet [[product]] op sterkte [[strength]], [[ml]] ml"
+          "en": "Brew [[product]] at strength [[strength]], [[ml]] ml, milk [[milk]] s, temperature [[temperature]]",
+          "nl": "Zet [[product]] op sterkte [[strength]], [[ml]] ml, melk [[milk]] s, temperatuur [[temperature]]"
         },
         "hint": {
-          "en": "Ground coffee under Strength is experimental and only on the Jura C3: the machine should ask you to add the ground coffee. Only add it when it asks.",
-          "nl": "Gemalen koffie bij Sterkte is experimenteel en alleen op de Jura C3: de machine zou moeten vragen om de gemalen koffie toe te voegen. Voeg het alleen toe als hij erom vraagt."
+          "en": "Milk is in seconds. An empty field keeps the machine's own setting. Ground coffee under Strength is experimental and only on the Jura C3: the machine should ask you to add the ground coffee. Only add it when it asks.",
+          "nl": "Melk is in seconden. Een leeg veld houdt de instelling van de machine zelf. Gemalen koffie bij Sterkte is experimenteel en alleen op de Jura C3: de machine zou moeten vragen om de gemalen koffie toe te voegen. Voeg het alleen toe als hij erom vraagt."
         },
         "args": [
           {
@@ -1110,6 +1110,31 @@
               "en": "default",
               "nl": "standaard"
             }
+          },
+          {
+            "name": "milk",
+            "type": "number",
+            "required": false,
+            "min": 0,
+            "max": 120,
+            "step": 1,
+            "title": {
+              "en": "Milk (seconds)",
+              "nl": "Melk (seconden)"
+            },
+            "placeholder": {
+              "en": "default",
+              "nl": "standaard"
+            }
+          },
+          {
+            "name": "temperature",
+            "type": "autocomplete",
+            "required": false,
+            "placeholder": {
+              "en": "Temperature (default)",
+              "nl": "Temperatuur (standaard)"
+            }
           }
         ]
       },
@@ -1120,12 +1145,12 @@
           "nl": "Zet een product meerdere keren"
         },
         "titleFormatted": {
-          "en": "Brew [[product]] [[count]] times at strength [[strength]], [[ml]] ml",
-          "nl": "Zet [[count]] keer [[product]] op sterkte [[strength]], [[ml]] ml"
+          "en": "Brew [[product]] [[count]] times at strength [[strength]], [[ml]] ml, milk [[milk]] s, temperature [[temperature]]",
+          "nl": "Zet [[count]] keer [[product]] op sterkte [[strength]], [[ml]] ml, melk [[milk]] s, temperatuur [[temperature]]"
         },
         "hint": {
-          "en": "Brews the first cup right away; the card is done as soon as the machine accepts it. The app then brews each next cup as soon as the machine is ready again, with no pause in between. The series stops early when the machine needs attention, switches off, or is not ready again within 4 minutes after it accepted a cup, when a brew command fails, and when the app or Homey restarts. Use the trigger A brew series ended to act on the outcome. Do not start this card from the Machine became ready to brew trigger. Every cup goes into whatever is under the spout.",
-          "nl": "Zet de eerste kop meteen; de kaart is klaar zodra de machine die aanneemt. Daarna zet de app elke volgende kop zodra de machine weer klaar is, zonder pauze ertussen. De reeks stopt eerder als de machine om iets vraagt, uitschakelt of niet binnen 4 minuten na het aannemen van een kop weer klaar is, als een zetopdracht mislukt, en als de app of Homey herstart. Gebruik de trigger Een zetreeks is afgelopen om op de uitkomst te reageren. Start deze kaart niet vanuit de trigger Machine werd klaar om te zetten. Elke kop komt in wat er onder de uitloop staat."
+          "en": "Brews the first cup right away; the card is done as soon as the machine accepts it. The app then brews each next cup as soon as the machine is ready again, with no pause in between. The series stops early when the machine needs attention, switches off, or is not ready again within 4 minutes after it accepted a cup, when a brew command fails, and when the app or Homey restarts. Use the trigger A brew series ended to act on the outcome. Do not start this card from the Machine became ready to brew trigger. Every cup goes into whatever is under the spout. Milk is in seconds. An empty field keeps the machine's own setting.",
+          "nl": "Zet de eerste kop meteen; de kaart is klaar zodra de machine die aanneemt. Daarna zet de app elke volgende kop zodra de machine weer klaar is, zonder pauze ertussen. De reeks stopt eerder als de machine om iets vraagt, uitschakelt of niet binnen 4 minuten na het aannemen van een kop weer klaar is, als een zetopdracht mislukt, en als de app of Homey herstart. Gebruik de trigger Een zetreeks is afgelopen om op de uitkomst te reageren. Start deze kaart niet vanuit de trigger Machine werd klaar om te zetten. Elke kop komt in wat er onder de uitloop staat. Melk is in seconden. Een leeg veld houdt de instelling van de machine zelf."
         },
         "args": [
           {
@@ -1172,6 +1197,31 @@
             "placeholder": {
               "en": "default",
               "nl": "standaard"
+            }
+          },
+          {
+            "name": "milk",
+            "type": "number",
+            "required": false,
+            "min": 0,
+            "max": 120,
+            "step": 1,
+            "title": {
+              "en": "Milk (seconds)",
+              "nl": "Melk (seconden)"
+            },
+            "placeholder": {
+              "en": "default",
+              "nl": "standaard"
+            }
+          },
+          {
+            "name": "temperature",
+            "type": "autocomplete",
+            "required": false,
+            "placeholder": {
+              "en": "Temperature (default)",
+              "nl": "Temperatuur (standaard)"
             }
           }
         ]

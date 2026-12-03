@@ -6,6 +6,8 @@ const profileLib = require('./lib/profile');
 const brewChoices = require('./lib/brewChoices');
 const { cupCount, COUNT_TEXT } = require('./lib/brewSeries');
 const { waterAmount } = require('./lib/brewAmount');
+const { milkTime, temperatureChoice } = require('./lib/brewOptions');
+const { redactFrame, clipText } = require('./lib/frameLog');
 
 class JuraConnectApp extends App {
 
@@ -21,13 +23,21 @@ class JuraConnectApp extends App {
       return models.getProfile(profileCode);
     };
 
+    // The id of the temperature choice in a log line: a clipped id, like the
+    // other machine text that reaches a log (see safeText in device.js).
+    const logId = (choice) => {
+      const id = choice && typeof choice === 'object' ? choice.id : choice;
+      return id ? clipText(redactFrame(id), 40) : '-';
+    };
+
     brewAction.registerRunListener(async (args) => {
       // First, before any check: without this line a brew from this card cannot
       // be told apart from a button in a diagnostics report, and a refused card
       // would leave no trace at all. Only ids and numbers, no name or address.
       args.device.log(
         `flow brew_product product=${args.product.id} ml=${Number.isFinite(args.ml) ? args.ml : '-'} ` +
-          `strength=${(args.strength && args.strength.id) || '-'}`
+          `strength=${(args.strength && args.strength.id) || '-'} ` +
+          `milk=${Number.isFinite(args.milk) ? args.milk : '-'} temperature=${logId(args.temperature)}`
       );
       const overrides = {};
       if (args.strength && args.strength.id === brewChoices.GROUND_COFFEE_ID) {
@@ -65,6 +75,10 @@ class JuraConnectApp extends App {
       }
       const amount = waterAmount(getDeviceProfile(args.device), args.product.id, args.ml);
       if (amount !== null) overrides.water_amount = amount;
+      const milk = milkTime(getDeviceProfile(args.device), args.product.id, args.milk);
+      if (milk !== null) overrides[milk.kind] = milk.value;
+      const temperature = temperatureChoice(getDeviceProfile(args.device), args.product.id, args.temperature);
+      if (temperature !== null) overrides.temperature = temperature;
       await args.device.brew(args.product.id, overrides);
       return true;
     });
@@ -138,6 +152,25 @@ class JuraConnectApp extends App {
       }
       return choices;
     });
+
+    // Temperature options for the (optional) "temperature" argument come from
+    // the selected product's own temperature param, like the strength list: a
+    // product with only normal and high does not offer low. Empty when nothing
+    // has been picked yet or the product has no temperature. Typing filters on
+    // the id or the label. One function for both brew cards, so they stay the
+    // same.
+    const temperatureChoices = async (query, args) => {
+      if (!args.product) return [];
+      const profile = getDeviceProfile(args.device);
+      const product = profile.products.find((p) => p.name === args.product.id);
+      const temperatureParam = product && product.params.find((p) => p.kind === 'temperature');
+      if (!temperatureParam) return [];
+      const q = query.trim().toLowerCase();
+      return temperatureParam.items
+        .filter((it) => !q || it.name.toLowerCase().includes(q) || prettify(it.name).toLowerCase().includes(q))
+        .map((it) => ({ id: it.name, name: prettify(it.name) }));
+    };
+    brewAction.registerArgumentAutocompleteListener('temperature', temperatureChoices);
 
     // Every custom alarm_*_true/_false trigger fires on its own (Homey
     // auto-triggers <boolean capability>_true/_false when
@@ -240,6 +273,10 @@ class JuraConnectApp extends App {
       }
       const amount = waterAmount(getDeviceProfile(args.device), args.product.id, args.ml);
       if (amount !== null) overrides.water_amount = amount;
+      const milk = milkTime(getDeviceProfile(args.device), args.product.id, args.milk);
+      if (milk !== null) overrides[milk.kind] = milk.value;
+      const temperature = temperatureChoice(getDeviceProfile(args.device), args.product.id, args.temperature);
+      if (temperature !== null) overrides.temperature = temperature;
       await args.device.startBrewSeries(args.product.id, overrides, count);
       return true;
     });
@@ -266,6 +303,8 @@ class JuraConnectApp extends App {
         .filter((it) => !q || it.name.toLowerCase().includes(q))
         .map((it) => ({ id: it.name, name: prettify(it.name) }));
     });
+
+    seriesAction.registerArgumentAutocompleteListener('temperature', temperatureChoices);
 
     this.homey.flow.getActionCard('stop_brew_series').registerRunListener(async (args) => {
       args.device.stopBrewSeries();
