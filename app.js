@@ -4,10 +4,18 @@ const { App } = require('homey');
 const models = require('./lib/models');
 const profileLib = require('./lib/profile');
 const brewChoices = require('./lib/brewChoices');
-const { cupCount, COUNT_TEXT } = require('./lib/brewSeries');
+const { cupCount, COUNT_TEXT, SERIES_I18N } = require('./lib/brewSeries');
 const { waterAmount } = require('./lib/brewAmount');
-const { milkTime, temperatureChoice } = require('./lib/brewOptions');
+const { milkTime, temperatureChoice, strengthLabel, temperatureLabel } = require('./lib/brewOptions');
+const { translate, localizeError } = require('./lib/i18n');
 const { redactFrame, clipText } = require('./lib/frameLog');
+
+// An error with the key and tokens that translate its English message (see
+// localizeError in lib/i18n.js).
+const withI18n = (err, i18n) => {
+  err.i18n = i18n;
+  return err;
+};
 
 class JuraConnectApp extends App {
 
@@ -15,6 +23,17 @@ class JuraConnectApp extends App {
     this.log('Jura Connect app is running');
 
     const brewAction = this.homey.flow.getActionCard('brew_product');
+
+    // A run listener whose errors reach the person in their language: the lib
+    // functions and the checks below give an error an `i18n` (key and tokens)
+    // next to its English message, and this turns it into the translated one.
+    const localized = (run) => async (args) => {
+      try {
+        return await run(args);
+      } catch (err) {
+        throw localizeError(this.homey, err);
+      }
+    };
 
     const getDeviceProfile = (device) => {
       const store = device.getStore();
@@ -30,7 +49,7 @@ class JuraConnectApp extends App {
       return id ? clipText(redactFrame(id), 40) : '-';
     };
 
-    brewAction.registerRunListener(async (args) => {
+    brewAction.registerRunListener(localized(async (args) => {
       // First, before any check: without this line a brew from this card cannot
       // be told apart from a button in a diagnostics report, and a refused card
       // would leave no trace at all. Only ids and numbers, no name or address.
@@ -48,10 +67,10 @@ class JuraConnectApp extends App {
         const profile = getDeviceProfile(args.device);
         if (!brewChoices.groundCoffeeOffered(profile, args.product.id)) {
           const product = profile.products.find((p) => p.name === args.product.id);
-          throw new Error(
-            `Pick the strength again in this card: "Ground coffee" is not available for ${
-              (product && product.rawName.trim()) || args.product.id
-            }.`
+          const shown = (product && product.rawName.trim()) || args.product.id;
+          throw withI18n(
+            new Error(`Pick the strength again in this card: "Ground coffee" is not available for ${shown}.`),
+            { key: 'card.ground_coffee_unavailable', tokens: { product: shown } }
           );
         }
         overrides.ground_coffee = true;
@@ -66,8 +85,9 @@ class JuraConnectApp extends App {
         const strengthParam = product && product.params.find((p) => p.kind === 'coffee_strength');
         if (strengthParam) {
           if (!strengthParam.items.some((it) => it.name === args.strength.id)) {
-            throw new Error(
-              `Pick the strength again in this card: "${args.strength.id}" is not available for ${product.rawName}.`
+            throw withI18n(
+              new Error(`Pick the strength again in this card: "${args.strength.id}" is not available for ${product.rawName}.`),
+              { key: 'card.strength_unavailable', tokens: { strength: args.strength.id, product: product.rawName } }
             );
           }
           overrides.coffee_strength = args.strength.id;
@@ -81,7 +101,7 @@ class JuraConnectApp extends App {
       if (temperature !== null) overrides.temperature = temperature;
       await args.device.brew(args.product.id, overrides);
       return true;
-    });
+    }));
 
     // Only products whose recipe builds without any override are offered: a
     // product that cannot be built (EF562's 2 Ristretti, whose default
@@ -130,7 +150,6 @@ class JuraConnectApp extends App {
     // an item by this exact name. Empty when nothing's been picked yet
     // or the product has no adjustable strength (e.g. hot water); the
     // argument is optional, so an empty list just leaves it unset.
-    const prettify = (name) => name.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
     brewAction.registerArgumentAutocompleteListener('strength', async (query, args) => {
       if (!args.product) return [];
       const profile = getDeviceProfile(args.device);
@@ -138,14 +157,13 @@ class JuraConnectApp extends App {
       const strengthParam = product && product.params.find((p) => p.kind === 'coffee_strength');
       if (!strengthParam) return [];
       const q = query.trim().toLowerCase();
+      // Typing filters on the id or the label in the user's language.
       const choices = strengthParam.items
-        .filter((it) => !q || it.name.toLowerCase().includes(q))
-        .map((it) => ({ id: it.name, name: prettify(it.name) }));
+        .map((it) => ({ id: it.name, name: strengthLabel(this.homey, it.name) }))
+        .filter((c) => !q || c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q));
       if (brewChoices.groundCoffeeOffered(profile, product.name)) {
         // Experimental, only on the C3 (see lib/brewChoices.js).
-        const i18n = this.homey.i18n;
-        const nl = i18n && typeof i18n.getLanguage === 'function' && i18n.getLanguage() === 'nl';
-        const label = nl ? 'Gemalen koffie' : 'Ground coffee';
+        const label = translate(this.homey, 'option.ground_coffee', undefined, 'Ground coffee');
         if (!q || label.toLowerCase().includes(q) || brewChoices.GROUND_COFFEE_ID.includes(q)) {
           choices.push({ id: brewChoices.GROUND_COFFEE_ID, name: label });
         }
@@ -167,8 +185,8 @@ class JuraConnectApp extends App {
       if (!temperatureParam) return [];
       const q = query.trim().toLowerCase();
       return temperatureParam.items
-        .filter((it) => !q || it.name.toLowerCase().includes(q) || prettify(it.name).toLowerCase().includes(q))
-        .map((it) => ({ id: it.name, name: prettify(it.name) }));
+        .map((it) => ({ id: it.name, name: temperatureLabel(this.homey, it.name) }))
+        .filter((c) => !q || c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q));
     };
     brewAction.registerArgumentAutocompleteListener('temperature', temperatureChoices);
 
@@ -249,13 +267,16 @@ class JuraConnectApp extends App {
     // device.startBrewSeries; the device sends the next cups itself.
     const seriesAction = this.homey.flow.getActionCard('brew_series');
 
-    seriesAction.registerRunListener(async (args) => {
+    seriesAction.registerRunListener(localized(async (args) => {
       // A flow token can bypass the min and max of the number field.
       const count = cupCount(args.count);
-      if (count === null) throw new Error(COUNT_TEXT);
+      if (count === null) throw withI18n(new Error(COUNT_TEXT), SERIES_I18N.COUNT);
       if (args.strength && args.strength.id === brewChoices.GROUND_COFFEE_ID) {
-        throw new Error(
-          'Ground coffee is only possible in "Brew a product", one cup at a time. Pick the strength again in this card.'
+        throw withI18n(
+          new Error(
+            'Ground coffee is only possible in "Brew a product", one cup at a time. Pick the strength again in this card.'
+          ),
+          { key: 'card.ground_coffee_series' }
         );
       }
       const overrides = {};
@@ -264,8 +285,9 @@ class JuraConnectApp extends App {
         const strengthParam = product && product.params.find((p) => p.kind === 'coffee_strength');
         if (strengthParam) {
           if (!strengthParam.items.some((it) => it.name === args.strength.id)) {
-            throw new Error(
-              `Pick the strength again in this card: "${args.strength.id}" is not available for ${product.rawName}.`
+            throw withI18n(
+              new Error(`Pick the strength again in this card: "${args.strength.id}" is not available for ${product.rawName}.`),
+              { key: 'card.strength_unavailable', tokens: { strength: args.strength.id, product: product.rawName } }
             );
           }
           overrides.coffee_strength = args.strength.id;
@@ -279,7 +301,7 @@ class JuraConnectApp extends App {
       if (temperature !== null) overrides.temperature = temperature;
       await args.device.startBrewSeries(args.product.id, overrides, count);
       return true;
-    });
+    }));
 
     // Same product and strength lists as brew_product.
     seriesAction.registerArgumentAutocompleteListener('product', async (query, args) => {
@@ -300,8 +322,8 @@ class JuraConnectApp extends App {
       if (!strengthParam) return [];
       const q = query.trim().toLowerCase();
       return strengthParam.items
-        .filter((it) => !q || it.name.toLowerCase().includes(q))
-        .map((it) => ({ id: it.name, name: prettify(it.name) }));
+        .map((it) => ({ id: it.name, name: strengthLabel(this.homey, it.name) }))
+        .filter((c) => !q || c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q));
     });
 
     seriesAction.registerArgumentAutocompleteListener('temperature', temperatureChoices);

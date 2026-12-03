@@ -69,5 +69,57 @@
     "deadline_check": "Deze zetopdracht is niet verstuurd: de machine was binnen __seconds__ seconden niet bereikbaar. Misschien wordt er al een ander drankje gezet: controleer de machine voor je het opnieuw probeert.",
     "dropped_before_retry": "De verbinding met de machine viel weg voordat deze zetopdracht werd verstuurd, dus die is niet bij de machine aangekomen. Probeer het opnieuw.",
     "dropped_before_check": "De verbinding met de machine viel weg voordat deze zetopdracht werd verstuurd. Misschien wordt er al een ander drankje gezet: controleer de machine voor je het opnieuw probeert."
+  },
+  "card": {
+    "ground_coffee_unavailable": "Kies de sterkte opnieuw in deze kaart: \"Gemalen koffie\" is niet beschikbaar voor __product__.",
+    "strength_unavailable": "Kies de sterkte opnieuw in deze kaart: \"__strength__\" is niet beschikbaar voor __product__.",
+    "ground_coffee_series": "Gemalen koffie kan alleen in \"Zet een product\", één kop per keer. Kies de sterkte opnieuw in deze kaart.",
+    "temperature_unavailable": "Kies de temperatuur opnieuw in deze kaart: \"__id__\" is niet beschikbaar voor __product__.",
+    "count": "Kies een aantal koppen van 1 tot en met __max__.",
+    "amount_bypass": "De hoeveelheid van __name__ kan nog niet in een flow worden ingesteld. Laat de hoeveelheid leeg.",
+    "amount_range": "De hoeveelheid voor __name__ moet op deze machine tussen __min__ en __max__ ml liggen.",
+    "amount_range_steps": "De hoeveelheid voor __name__ moet op deze machine tussen __min__ en __max__ ml liggen, in stappen van __step__.",
+    "milk_separate": "Bij __name__ maakt deze machine melk en melkschuim apart, dus de melktijd kan nog niet in een flow worden ingesteld. Laat het veld Melk leeg.",
+    "milk_range": "De melktijd voor __name__ moet op deze machine tussen __lo__ en __hi__ seconden liggen."
+  },
+  "series": {
+    "already": "Er loopt al een zetreeks op deze machine. Stop die eerst of wacht tot hij klaar is.",
+    "stopping": "De zetreeks op deze machine stopt na de kop die nu gezet wordt. Probeer het zo meteen opnieuw.",
+    "stopped": "Gestopt door een flow.",
+    "settings": "De verbindingsinstellingen van het apparaat zijn gewijzigd.",
+    "internal": "De zetreeks is gestopt door een interne fout.",
+    "switched_off": "De machine is uitgeschakeld.",
+    "attention": "De machine heeft aandacht nodig (__alarms__).",
+    "completed": "Alle __count__ koppen zijn aangenomen.",
+    "not_seen": "De machine nam kop __cup__ aan, maar die kop is nooit gezien.",
+    "not_ready": "De machine was na kop __cup__ niet binnen 4 minuten weer klaar (laatst gezien: __seen__).",
+    "unknown": "onbekend",
+    "notify": "**__name__**: de zetreeks is gestopt na __started__ van __requested__ koppen. __reason__"
+  },
+  "option": {
+    "temperature_low": "Laag",
+    "temperature_normal": "Normaal",
+    "temperature_high": "Hoog",
+    "strength_mild": "Mild",
+    "strength_normal": "Normaal",
+    "strength_strong": "Sterk",
+    "strength_x_mild": "Extra mild",
+    "strength_x_strong": "Extra sterk",
+    "ground_coffee": "Gemalen koffie"
+  },
+  "setting": {
+    "not_supported": "Niet ondersteund door deze machine",
+    "to": "tot en met",
+    "coffee": "Koffie",
+    "espresso": "Espresso",
+    "coffee_ml": "Koffie (ml)",
+    "coffee_double_ml": "2x koffie (ml)",
+    "espresso_ml": "Espresso (ml)",
+    "espresso_double_ml": "2x espresso (ml)",
+    "hotwater_ml": "Warm water (ml)",
+    "strength_unavailable": "__label__sterkte __level__ is niet beschikbaar op deze machine. Geldig: __valid__.",
+    "level_unavailable": "Sterkte __level__ is niet beschikbaar op deze machine. Geldig: __valid__.",
+    "amount_range": "__label__ moet op deze machine tussen __min__ en __max__ ml liggen.",
+    "amount_range_steps": "__label__ moet op deze machine tussen __min__ en __max__ ml liggen, in stappen van __step__."
   }
 }

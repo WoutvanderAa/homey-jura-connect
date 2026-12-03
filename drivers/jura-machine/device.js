@@ -6,9 +6,10 @@ const profileLib = require('../../lib/profile');
 const { JuraClient, MachineStatus, AUTH_HASH_RE, PairingTimeout, isMachineClosedError, monotonicMs } = require('../../lib/juraClient');
 const { redactFrame, clipText } = require('../../lib/frameLog');
 const { assertLocalAddress } = require('../../lib/address');
-const { translate } = require('../../lib/i18n');
+const { translate, localizeError } = require('../../lib/i18n');
+const { strengthLabel } = require('../../lib/brewOptions');
 const { assessReadiness, brewBlockers, READY_ALERT } = require('../../lib/readiness');
-const { SERIES_CUP_WAIT_MS, SERIES_TICK_MS, COUNT_TEXT, ALREADY_TEXT, STOPPING_TEXT, STOPPED_TEXT, SETTINGS_TEXT, INTERNAL_TEXT, cupCount, seriesStop, stopText, completedText, notSeenText, notReadyText } = require('../../lib/brewSeries');
+const { SERIES_CUP_WAIT_MS, SERIES_TICK_MS, COUNT_TEXT, ALREADY_TEXT, STOPPING_TEXT, STOPPED_TEXT, SETTINGS_TEXT, INTERNAL_TEXT, SERIES_I18N, cupCount, seriesStop, stopText, stopI18n, completedText, completedI18n, notSeenText, notSeenI18n, notReadyText, notReadyI18n } = require('../../lib/brewSeries');
 
 // How often to poll @HU? for a status frame while idle. Drives alarms,
 // onoff and available/unavailable -- kept short so those feel
@@ -749,6 +750,20 @@ class JuraMachineDevice extends Device {
   }
 
   /**
+   * The words of a strength scale in the user's language, for
+   * profileLib.describeStrengthScale and strengthLevelToWire: the word between
+   * the two ends of a range and the level names in lower case ("3 to 10",
+   * "1 = mild, 2 = normal").
+   * @returns {{to: string, name: function(string): string}}
+   */
+  _strengthWords() {
+    return {
+      to: this._tr('setting.to', undefined, 'to'),
+      name: (name) => strengthLabel(this.homey, name).toLowerCase(),
+    };
+  }
+
+  /**
    * Fill in the read-only coffee_strength_options/espresso_strength_options
    * settings labels with this specific device's own valid strength
    * values (see lib/profile.js's describeStrengthScale) -- the closest
@@ -763,7 +778,7 @@ class JuraMachineDevice extends Device {
     const optionsFor = (productName) => {
       const product = profile.products.find((p) => p.name === productName);
       const param = product && product.params.find((p) => p.kind === 'coffee_strength');
-      return profileLib.describeStrengthScale(param);
+      return profileLib.describeStrengthScale(param, this._strengthWords());
     };
     this.setSettings({
       coffee_strength_options: optionsFor('coffee'),
@@ -842,8 +857,8 @@ class JuraMachineDevice extends Device {
     // makes the strength invalid.
     const newProfile = this._resolveProfile(newSettings);
     for (const [settingKey, productName, label] of [
-      ['coffee_strength', 'coffee', 'Coffee'],
-      ['espresso_strength', 'espresso', 'Espresso'],
+      ['coffee_strength', 'coffee', this._tr('setting.coffee', undefined, 'Coffee')],
+      ['espresso_strength', 'espresso', this._tr('setting.espresso', undefined, 'Espresso')],
     ]) {
       const level = newSettings[settingKey];
       if (level > 0 && (changedKeys.includes(settingKey) || changedKeys.includes('profile_code'))) {
@@ -851,7 +866,11 @@ class JuraMachineDevice extends Device {
         const param = product && product.params.find((p) => p.kind === 'coffee_strength');
         if (!profileLib.strengthScale(param).levels.some((l) => l.level === level)) {
           throw new Error(
-            `${label} strength ${level} isn't available on this machine. Valid: ${profileLib.describeStrengthScale(param)}.`
+            this._tr(
+              'setting.strength_unavailable',
+              { label, level, valid: profileLib.describeStrengthScale(param, this._strengthWords()) },
+              `${label} strength ${level} isn't available on this machine. Valid: ${profileLib.describeStrengthScale(param)}.`
+            )
           );
         }
       }
@@ -874,11 +893,11 @@ class JuraMachineDevice extends Device {
       espresso: newDouble.espresso ? newDouble.espresso.name : null,
     };
     for (const [settingKey, productName, label] of [
-      ['coffee_ml', 'coffee', 'Coffee (ml)'],
-      ['coffee_double_ml', doubleNames.coffee, '2x Coffee (ml)'],
-      ['espresso_ml', 'espresso', 'Espresso (ml)'],
-      ['espresso_double_ml', doubleNames.espresso, '2x Espresso (ml)'],
-      ['hotwater_ml', resolveHotwaterProductName(newProfile), 'Hot water (ml)'],
+      ['coffee_ml', 'coffee', this._tr('setting.coffee_ml', undefined, 'Coffee (ml)')],
+      ['coffee_double_ml', doubleNames.coffee, this._tr('setting.coffee_double_ml', undefined, '2x Coffee (ml)')],
+      ['espresso_ml', 'espresso', this._tr('setting.espresso_ml', undefined, 'Espresso (ml)')],
+      ['espresso_double_ml', doubleNames.espresso, this._tr('setting.espresso_double_ml', undefined, '2x Espresso (ml)')],
+      ['hotwater_ml', resolveHotwaterProductName(newProfile), this._tr('setting.hotwater_ml', undefined, 'Hot water (ml)')],
     ]) {
       const amount = newSettings[settingKey];
       if (amount > 0 && (changedKeys.includes(settingKey) || changedKeys.includes('profile_code'))) {
@@ -891,7 +910,12 @@ class JuraMachineDevice extends Device {
             const min = param.min == null ? 0 : param.min;
             const max = param.max == null ? 0xff : param.max;
             const steps = param.step && param.step > 1 ? `, in steps of ${param.step}` : '';
-            throw new Error(`${label} must be between ${min} and ${max} ml${steps}, for this machine.`);
+            const english = `${label} must be between ${min} and ${max} ml${steps}, for this machine.`;
+            throw new Error(
+              param.step && param.step > 1
+                ? this._tr('setting.amount_range_steps', { label, min, max, step: param.step }, english)
+                : this._tr('setting.amount_range', { label, min, max }, english)
+            );
           }
         }
       }
@@ -910,7 +934,7 @@ class JuraMachineDevice extends Device {
       this.log('Connection settings changed, reconnecting...');
       // A series was started for the old address or profile: it ends (the cup
       // on its way, if any, still counts), after all validation above.
-      if (this._series) this.stopBrewSeries(SETTINGS_TEXT);
+      if (this._series) this.stopBrewSeries(SETTINGS_TEXT, SERIES_I18N.SETTINGS);
       this._stopPolling();
       await this._resetClient('connection settings changed');
       // The backoff of the old address or profile means nothing for the new
@@ -1717,7 +1741,7 @@ class JuraMachineDevice extends Device {
           statistics.total_brews = String(total);
         } catch (err) {
           if (/does not implement the @TR:32/.test(err.message)) {
-            statistics.total_brews = 'Not supported by this machine';
+            statistics.total_brews = this._tr('setting.not_supported', undefined, 'Not supported by this machine');
           }
           this.error('Total brew count read failed (non-fatal):', safeText(err.message, LOG_TEXT_MAX));
         }
@@ -2200,6 +2224,18 @@ class JuraMachineDevice extends Device {
   }
 
   /**
+   * An error of a brew whose message is in the user's language. `err.i18n` says
+   * how it was made and `err.english` holds the English text, so that a log line
+   * (which stays English) and the series `reason` token can be made from it.
+   */
+  _userError(key, tokens, english) {
+    const err = new Error(this._tr(key, tokens, english));
+    err.i18n = { key, tokens };
+    err.english = translate(null, key, tokens, english);
+    return err;
+  }
+
+  /**
    * Tell Homey that the tile is available, or unavailable with `text`. The
    * state in `_available` only changes when Homey has taken the call: if it
    * rejects it, the state stays as it was, so that the next poll tries again
@@ -2527,7 +2563,9 @@ class JuraMachineDevice extends Device {
       if (!clientKnowsPhase && this._lastProgressAt !== null && now - this._lastProgressAt < MISSED_PHASE_HOLD_MS) {
         refusal = {
           line: `Brew not sent (${safeText(productName)}): busy (progress without a status, last progress frame ${formatDuration(now - this._lastProgressAt)} ago).`,
-          text: this._tr('brew.busy_phase', undefined, MISSED_PHASE_BUSY_TEXT),
+          key: 'brew.busy_phase',
+          tokens: undefined,
+          english: MISSED_PHASE_BUSY_TEXT,
         };
       } else if (this.getSettings().brew_alarm_guard !== false) {
         const input = this._readinessInput();
@@ -2543,23 +2581,23 @@ class JuraMachineDevice extends Device {
         let text = null;
         if (switchingOff) {
           reason = 'switching off';
-          text = this._tr('brew.guard_switching_off', undefined, 'The machine is switching off, so this brew command was not sent.');
+          text = { key: 'brew.guard_switching_off', tokens: undefined, english: 'The machine is switching off, so this brew command was not sent.' };
         } else if (blockers.attention.length > 0) {
           reason = `needs attention (${blockers.attention.join(', ')})`;
-          text = this._tr(
-            'brew.guard_attention',
-            { alarms: asWords(blockers.attention) },
-            'The machine needs attention (__alarms__), so this brew command was not sent. Fix it and try again.'
-          );
+          text = {
+            key: 'brew.guard_attention',
+            tokens: { alarms: asWords(blockers.attention) },
+            english: 'The machine needs attention (__alarms__), so this brew command was not sent. Fix it and try again.',
+          };
         } else if (blockers.notReady.length > 0) {
           reason = `not ready (${blockers.notReady.join(', ')})`;
-          text = this._tr(
-            'brew.guard_not_ready',
-            { alarms: asWords(blockers.notReady) },
-            'The machine is not ready yet (__alarms__), so this brew command was not sent. Try again in a moment.'
-          );
+          text = {
+            key: 'brew.guard_not_ready',
+            tokens: { alarms: asWords(blockers.notReady) },
+            english: 'The machine is not ready yet (__alarms__), so this brew command was not sent. Try again in a moment.',
+          };
         }
-        if (reason !== null) refusal = { line: `Brew not sent (${safeText(productName)}): ${reason}.`, text };
+        if (reason !== null) refusal = { line: `Brew not sent (${safeText(productName)}): ${reason}.`, ...text };
       }
     } catch (err) {
       this.error('Brew guard could not be evaluated, the brew goes ahead:', safeText(err && err.message, LOG_TEXT_MAX));
@@ -2567,7 +2605,7 @@ class JuraMachineDevice extends Device {
     }
     if (refusal === null) return;
     this.log(refusal.line);
-    throw new Error(refusal.text);
+    throw this._userError(refusal.key, refusal.tokens, refusal.english);
   }
 
   /**
@@ -2651,11 +2689,15 @@ class JuraMachineDevice extends Device {
    */
   async startBrewSeries(productName, overrides, count) {
     const requested = cupCount(count);
-    if (requested === null) throw new Error(COUNT_TEXT);
+    if (requested === null) throw new Error(this._tr('card.count', SERIES_I18N.COUNT.tokens, COUNT_TEXT));
     const label = safeText(String(productName).trim());
     if (this._series) {
       this.log(`Brew series not started (${label}): another series is running.`);
-      throw new Error(this._series.cancelled !== null ? STOPPING_TEXT : ALREADY_TEXT);
+      throw new Error(
+        this._series.cancelled !== null
+          ? this._tr('series.stopping', undefined, STOPPING_TEXT)
+          : this._tr('series.already', undefined, ALREADY_TEXT)
+      );
     }
     const series = { productName, label, overrides, requested, started: 0, acceptedAt: 0, cupSeen: false, lastObstacle: '', readyTicks: 0, quietUntil: null, sending: true, cancelled: null };
     this._series = series;
@@ -2672,8 +2714,8 @@ class JuraMachineDevice extends Device {
     // so the card resolves, but nothing is armed and nothing fires.
     if (this._series !== series) return true;
     this._seriesAccepted(series);
-    if (series.started === requested) this._endBrewSeries(series, { reason: completedText(requested), notify: false });
-    else if (series.cancelled !== null) this._endBrewSeries(series, { reason: series.cancelled, notify: false });
+    if (series.started === requested) this._endBrewSeries(series, { reason: completedText(requested), i18n: completedI18n(requested), notify: false });
+    else if (series.cancelled !== null) this._endBrewSeries(series, { reason: series.cancelled, i18n: series.cancelledI18n, notify: false });
     else this._armSeriesTick(series);
     return true;
   }
@@ -2684,20 +2726,25 @@ class JuraMachineDevice extends Device {
    * the machine accepts it and no further cup follows. Otherwise the series
    * ends at once with `reason`.
    * @param {string} [reason]
+   * @param {{key: string, tokens?: object}} [i18n] what translates `reason` for the
+   *   user (the reason token and the notification); the log keeps `reason`
    * @returns {boolean} whether there was a series
    */
-  stopBrewSeries(reason = STOPPED_TEXT) {
+  stopBrewSeries(reason = STOPPED_TEXT, i18n = reason === STOPPED_TEXT ? SERIES_I18N.STOPPED : null) {
     const series = this._series;
     if (!series) {
       this.log('No brew series to stop.');
       return false;
     }
     if (series.sending) {
-      if (series.cancelled === null) series.cancelled = reason;
+      if (series.cancelled === null) {
+        series.cancelled = reason;
+        series.cancelledI18n = i18n;
+      }
       this.log(`Brew series (${series.label}): stop asked, the cup on its way still counts.`);
       return true;
     }
-    this._endBrewSeries(series, { reason, notify: false });
+    this._endBrewSeries(series, { reason, i18n, notify: false });
     return true;
   }
 
@@ -2807,22 +2854,25 @@ class JuraMachineDevice extends Device {
         switchedOff: this._switchedOff && !input.connected,
       });
       if (stop) {
-        this._endBrewSeries(series, { reason: stopText(stop), notify: true });
+        this._endBrewSeries(series, { reason: stopText(stop), i18n: stopI18n(stop), notify: true });
       } else if (now - series.acceptedAt >= SERIES_CUP_WAIT_MS) {
         const obstacle = safeText(series.lastObstacle || 'unknown', LOG_TEXT_MAX);
         const reason = series.cupSeen ? notReadyText(series.started, obstacle) : notSeenText(series.started);
-        this._endBrewSeries(series, { reason, notify: true });
+        const i18n = series.cupSeen
+          ? notReadyI18n(series.started, series.lastObstacle ? obstacle : this._tr('series.unknown', undefined, 'unknown'))
+          : notSeenI18n(series.started);
+        this._endBrewSeries(series, { reason, i18n, notify: true });
       } else if (readyNow && readyBefore && quiet) {
         this._seriesSendNext(series).catch((err) => {
           this.error('Brew series step failed:', safeText(err && err.message, LOG_TEXT_MAX));
-          this._endBrewSeries(series, { reason: INTERNAL_TEXT, notify: false });
+          this._endBrewSeries(series, { reason: INTERNAL_TEXT, i18n: SERIES_I18N.INTERNAL, notify: false });
         });
       } else {
         this._armSeriesTick(series);
       }
     } catch (err) {
       this.error('Brew series check failed:', safeText(err && err.message, LOG_TEXT_MAX));
-      this._endBrewSeries(series, { reason: INTERNAL_TEXT, notify: false });
+      this._endBrewSeries(series, { reason: INTERNAL_TEXT, i18n: SERIES_I18N.INTERNAL, notify: false });
     }
   }
 
@@ -2841,15 +2891,22 @@ class JuraMachineDevice extends Device {
     } catch (err) {
       series.sending = false;
       const stopped = series.cancelled !== null;
-      const reason = (series.cancelled !== null && series.cancelled !== undefined) ? series.cancelled : ((err && err.message) || INTERNAL_TEXT);
-      this._endBrewSeries(series, { reason: safeText(reason, UNAVAILABLE_TEXT_MAX), notify: !stopped });
+      // The message of a failed brew() is already in the user's language: its
+      // English text (err.english) goes into the log, err.i18n translates the token.
+      const failText = err && (typeof err.english === 'string' && err.english ? err.english : err.message);
+      const reason = (series.cancelled !== null && series.cancelled !== undefined) ? series.cancelled : (failText || INTERNAL_TEXT);
+      let i18n = null;
+      if (series.cancelled !== null && series.cancelled !== undefined) i18n = series.cancelledI18n;
+      else if (!failText) i18n = SERIES_I18N.INTERNAL;
+      else if (err.i18n && typeof err.i18n.key === 'string') i18n = err.i18n;
+      this._endBrewSeries(series, { reason: safeText(reason, UNAVAILABLE_TEXT_MAX), i18n, notify: !stopped });
       return;
     }
     series.sending = false;
     if (this._series !== series) return;
     this._seriesAccepted(series);
-    if (series.started === series.requested) this._endBrewSeries(series, { reason: completedText(series.requested), notify: false });
-    else if (series.cancelled !== null) this._endBrewSeries(series, { reason: series.cancelled, notify: false });
+    if (series.started === series.requested) this._endBrewSeries(series, { reason: completedText(series.requested), i18n: completedI18n(series.requested), notify: false });
+    else if (series.cancelled !== null) this._endBrewSeries(series, { reason: series.cancelled, i18n: series.cancelledI18n, notify: false });
     else this._armSeriesTick(series);
   }
 
@@ -2860,19 +2917,24 @@ class JuraMachineDevice extends Device {
    * The trigger brew_series_ended is fetched here, lazily, never in onInit.
    * @param {object} series
    * @param {object} outcome
-   * @param {string} outcome.reason what ends up in the log and the `reason` token
+   * @param {string} outcome.reason what ends up in the log and, in English, the `reason` token
+   * @param {{key: string, tokens?: object}|null} [outcome.i18n] what translates `reason`
+   *   for the `reason` token and the notification (locales/*.json); the log keeps `reason`
    * @param {boolean} [outcome.notify] the stop came from the machine or the link
    *   (attention, switched off, a timeout, a failed brew command): one
    *   timeline message on top of the trigger (see _seriesNotify)
    * @param {boolean} [outcome.silent] the app stops or the device goes: log only,
    *   no trigger
    */
-  _endBrewSeries(series, { reason, notify = false, silent = false }) {
+  _endBrewSeries(series, { reason, i18n = null, notify = false, silent = false }) {
     if (!series || this._series !== series) return;
     if (this._seriesTimer !== null) this.homey.clearTimeout(this._seriesTimer);
     this._seriesTimer = null;
     this._series = null;
     const text = safeText(reason, UNAVAILABLE_TEXT_MAX);
+    // What the user sees: the trigger token and the notification. The log lines
+    // below keep the English text.
+    const shown = i18n ? safeText(this._tr(i18n.key, i18n.tokens, text), UNAVAILABLE_TEXT_MAX) : text;
     const completed = series.started === series.requested;
     this.log(
       completed
@@ -2884,14 +2946,18 @@ class JuraMachineDevice extends Device {
     try {
       this.homey.flow
         .getDeviceTriggerCard('brew_series_ended')
-        .trigger(this, { cups: series.started, requested: series.requested, completed, reason: text })
+        .trigger(this, { cups: series.started, requested: series.requested, completed, reason: shown })
         .catch(failed);
     } catch (err) {
       failed(err);
     }
     if (notify === true) {
       this._seriesNotify(
-        `**${safeText(this.getName())}**: the brew series stopped after ${series.started} of ${series.requested} cups. ${text}`
+        this._tr(
+          'series.notify',
+          { name: safeText(this.getName()), started: series.started, requested: series.requested, reason: shown },
+          `**${safeText(this.getName())}**: the brew series stopped after ${series.started} of ${series.requested} cups. ${shown}`
+        )
       );
     }
   }
@@ -2930,34 +2996,42 @@ class JuraMachineDevice extends Device {
    * @returns {string}
    */
   _brewNotSentText(code, othersRunning, deadlineMs) {
+    const parts = this._brewNotSentParts(code, othersRunning, deadlineMs);
+    return this._tr(parts.key, parts.tokens, parts.english);
+  }
+
+  /** What _brewNotSentText translates: the key, the tokens and the English text. */
+  _brewNotSentParts(code, othersRunning, deadlineMs) {
     const uncertainRecently =
       this._lastUncertainBrewAt !== null && monotonicMs() - this._lastUncertainBrewAt < UNCERTAIN_BREW_WINDOW_MS;
     const check = othersRunning || this._brewsRunning > 1 || uncertainRecently;
     if (code === 'BREW_DEADLINE') {
       const tokens = { seconds: Math.round(deadlineMs / 1000) };
       return check
-        ? this._tr(
-            'brew.deadline_check',
+        ? {
+            key: 'brew.deadline_check',
             tokens,
-            'This brew command was not sent: the machine could not be reached within __seconds__ seconds. Another brew may have started: check the machine before trying again.'
-          )
-        : this._tr(
-            'brew.deadline_retry',
+            english:
+              'This brew command was not sent: the machine could not be reached within __seconds__ seconds. Another brew may have started: check the machine before trying again.',
+          }
+        : {
+            key: 'brew.deadline_retry',
             tokens,
-            'This brew command was not sent: the machine could not be reached within __seconds__ seconds. Try again.'
-          );
+            english: 'This brew command was not sent: the machine could not be reached within __seconds__ seconds. Try again.',
+          };
     }
     return check
-      ? this._tr(
-          'brew.dropped_before_check',
-          undefined,
-          'The connection to the machine dropped before this brew command was sent, so it did not reach the machine. Another brew may have started: check the machine before trying again.'
-        )
-      : this._tr(
-          'brew.dropped_before_retry',
-          undefined,
-          'The connection to the machine dropped before this brew command was sent, so it did not reach the machine. Try again.'
-        );
+      ? {
+          key: 'brew.dropped_before_check',
+          tokens: undefined,
+          english:
+            'The connection to the machine dropped before this brew command was sent, so it did not reach the machine. Another brew may have started: check the machine before trying again.',
+        }
+      : {
+          key: 'brew.dropped_before_retry',
+          tokens: undefined,
+          english: 'The connection to the machine dropped before this brew command was sent, so it did not reach the machine. Try again.',
+        };
   }
 
   /**
@@ -2998,10 +3072,21 @@ class JuraMachineDevice extends Device {
         const product = this._resolveProfile().products.find((p) => p.name === name);
         return product && product.params.find((p) => p.kind === 'coffee_strength');
       };
+      // A level the profile does not have anymore is refused with a sentence in
+      // the user's language (the message of the error itself stays English).
+      const strengthWire = (param, level) => {
+        try {
+          return profileLib.strengthLevelToWire(param, level, this._strengthWords());
+        } catch (err) {
+          const localized = localizeError(this.homey, err);
+          if (localized !== err) localized.english = err.message;
+          throw localized;
+        }
+      };
       if (productName === 'coffee' && settings.coffee_strength > 0) {
-        finalOverrides.coffee_strength = profileLib.strengthLevelToWire(strengthParam('coffee'), settings.coffee_strength);
+        finalOverrides.coffee_strength = strengthWire(strengthParam('coffee'), settings.coffee_strength);
       } else if (productName === 'espresso' && settings.espresso_strength > 0) {
-        finalOverrides.coffee_strength = profileLib.strengthLevelToWire(strengthParam('espresso'), settings.espresso_strength);
+        finalOverrides.coffee_strength = strengthWire(strengthParam('espresso'), settings.espresso_strength);
       }
     }
     // A brew waits for the gap since the last session ended, if that is still
@@ -3016,7 +3101,7 @@ class JuraMachineDevice extends Device {
       this.error('Brew failed:', safeText(err.message, LOG_TEXT_MAX));
       const failure = friendlyPollError(err);
       const english = safeText(failure.english, UNAVAILABLE_TEXT_MAX);
-      const friendly = new Error(failure.key ? this._tr(failure.key, failure.tokens, english) : english);
+      const friendly = failure.key ? this._userError(failure.key, failure.tokens, english) : new Error(english);
       if (err.code !== undefined) friendly.code = err.code;
       throw friendly;
     }
@@ -3029,9 +3114,7 @@ class JuraMachineDevice extends Device {
       // that changed since the card was filled in cannot send ground coffee for
       // a product that does not offer it.
       if (!client.profile || !require('../../lib/brewChoices').groundCoffeeOffered(client.profile, productName)) {
-        throw new Error(
-          this._tr('brew.ground_coffee_only', undefined, 'Ground coffee is only available for coffee and espresso on the Jura C3. Nothing was sent.')
-        );
+        throw this._userError('brew.ground_coffee_only', undefined, 'Ground coffee is only available for coffee and espresso on the Jura C3. Nothing was sent.');
       }
       this.log('Brew: ground coffee (strength byte 00), experimental');
     }
@@ -3053,21 +3136,17 @@ class JuraMachineDevice extends Device {
       this.error('Brew failed:', safeText(err.message, LOG_TEXT_MAX));
       if (err.code === 'BREW_NO_REPLY') {
         this._lastUncertainBrewAt = monotonicMs();
-        throw new Error(
-          this._tr(
-            'brew.no_reply',
-            { seconds: BREW_TIMEOUT_MS / 1000 },
-            "The machine did not respond to the brew command within __seconds__ seconds. It may only have woken up from energy saving: check the machine before trying again, so you don't get a second drink."
-          )
+        throw this._userError(
+          'brew.no_reply',
+          { seconds: BREW_TIMEOUT_MS / 1000 },
+          "The machine did not respond to the brew command within __seconds__ seconds. It may only have woken up from energy saving: check the machine before trying again, so you don't get a second drink."
         );
       }
       if (err.code === 'BREW_REFUSED') {
-        throw new Error(
-          this._tr(
-            'brew.refused',
-            { reply: safeText(err.reply) },
-            'The machine refused the brew command (reply: __reply__). It may be busy or need attention: check water, beans and the drip tray.'
-          )
+        throw this._userError(
+          'brew.refused',
+          { reply: safeText(err.reply) },
+          'The machine refused the brew command (reply: __reply__). It may be busy or need attention: check water, beans and the drip tray.'
         );
       }
       if (err.code === 'BREW_CONNECTION_LOST') {
@@ -3078,23 +3157,20 @@ class JuraMachineDevice extends Device {
         // (the next brew connects afresh). Not done for the codes above: the
         // machine answered or may still answer, and the connection is fine.
         await this._resetClient('connection lost during a brew', client);
-        throw new Error(
-          this._tr('brew.dropped', undefined, 'The connection to the machine dropped during the brew command. Check whether it started before trying again.')
-        );
+        throw this._userError('brew.dropped', undefined, 'The connection to the machine dropped during the brew command. Check whether it started before trying again.');
       }
       if (err.code === 'BREW_DEADLINE' || err.code === 'BREW_NOT_SENT') {
         // Nothing was sent in this call. No _resetClient: with a dead
         // connection the next _connectIfNeeded throws the client away itself,
         // and with a live one (the deadline) it is fine as it is.
-        throw new Error(this._brewNotSentText(err.code, othersRunning, deadlineMs));
+        const parts = this._brewNotSentParts(err.code, othersRunning, deadlineMs);
+        throw this._userError(parts.key, parts.tokens, parts.english);
       }
       if (err.code === 'BREW_BUSY') {
         // Nothing was sent: the machine is busy with a brew or a rinse (see
         // JuraClient.inBrewPhase). The connection is fine and nothing is in
         // doubt, so no _resetClient and no _lastUncertainBrewAt.
-        throw new Error(
-          this._tr('brew.busy', undefined, 'The machine is busy (a drink or a rinse is running), so this brew command was not sent. Try again when it is done.')
-        );
+        throw this._userError('brew.busy', undefined, 'The machine is busy (a drink or a rinse is running), so this brew command was not sent. Try again when it is done.');
       }
       throw err;
     }
@@ -3104,12 +3180,10 @@ class JuraMachineDevice extends Device {
     // rather than reporting a brew that didn't actually happen as a
     // success.
     if (!isBrewAccept(reply)) {
-      throw new Error(
-        this._tr(
-          'brew.refused',
-          { reply: safeText(reply) },
-          'The machine refused the brew command (reply: __reply__). It may be busy or need attention: check water, beans and the drip tray.'
-        )
+      throw this._userError(
+        'brew.refused',
+        { reply: safeText(reply) },
+        'The machine refused the brew command (reply: __reply__). It may be busy or need attention: check water, beans and the drip tray.'
       );
     }
     this.log(`Brew accepted (${safeText(reply)})`);

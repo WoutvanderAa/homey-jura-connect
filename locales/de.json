@@ -69,5 +69,57 @@
     "deadline_check": "Dieser Zubereitungsbefehl wurde nicht gesendet: Das Gerät war innerhalb von __seconds__ Sekunden nicht erreichbar. Vielleicht läuft schon eine andere Zubereitung: Prüfe das Gerät vor einem neuen Versuch.",
     "dropped_before_retry": "Die Verbindung zum Gerät ist abgebrochen, bevor dieser Zubereitungsbefehl gesendet wurde, daher ist er nicht beim Gerät angekommen. Versuche es erneut.",
     "dropped_before_check": "Die Verbindung zum Gerät ist abgebrochen, bevor dieser Zubereitungsbefehl gesendet wurde. Vielleicht läuft schon eine andere Zubereitung: Prüfe das Gerät vor einem neuen Versuch."
+  },
+  "card": {
+    "ground_coffee_unavailable": "Wähle die Stärke in dieser Karte erneut: „Gemahlener Kaffee“ ist für __product__ nicht verfügbar.",
+    "strength_unavailable": "Wähle die Stärke in dieser Karte erneut: „__strength__“ ist für __product__ nicht verfügbar.",
+    "ground_coffee_series": "Gemahlener Kaffee ist nur in „Produkt zubereiten“ möglich, jeweils eine Tasse. Wähle die Stärke in dieser Karte erneut.",
+    "temperature_unavailable": "Wähle die Temperatur in dieser Karte erneut: „__id__“ ist für __product__ nicht verfügbar.",
+    "count": "Wähle zwischen 1 und __max__ Tassen.",
+    "amount_bypass": "Die Menge von __name__ kann noch nicht in einem Flow eingestellt werden. Lass die Menge leer.",
+    "amount_range": "Die Menge für __name__ muss an diesem Gerät zwischen __min__ und __max__ ml liegen.",
+    "amount_range_steps": "Die Menge für __name__ muss an diesem Gerät zwischen __min__ und __max__ ml liegen, in Schritten von __step__.",
+    "milk_separate": "Bei __name__ bereitet dieses Gerät Milch und Milchschaum getrennt zu, deshalb lässt sich die Milchmenge noch nicht in einem Flow einstellen. Lass das Feld Milch leer.",
+    "milk_range": "Die Milchmenge für __name__ muss an diesem Gerät zwischen __lo__ und __hi__ Sekunden liegen."
+  },
+  "series": {
+    "already": "Auf diesem Gerät läuft bereits eine Zubereitungsserie. Stoppe sie zuerst oder warte, bis sie fertig ist.",
+    "stopping": "Die Zubereitungsserie auf diesem Gerät endet nach der Tasse, die gerade zubereitet wird. Versuche es gleich noch einmal.",
+    "stopped": "Von einem Flow gestoppt.",
+    "settings": "Die Verbindungseinstellungen des Geräts wurden geändert.",
+    "internal": "Die Zubereitungsserie wurde wegen eines internen Fehlers gestoppt.",
+    "switched_off": "Das Gerät ist ausgeschaltet.",
+    "attention": "Das Gerät braucht Aufmerksamkeit (__alarms__).",
+    "completed": "Alle __count__ Tassen wurden angenommen.",
+    "not_seen": "Das Gerät hat Tasse __cup__ angenommen, sie wurde aber nie erkannt.",
+    "not_ready": "Das Gerät war nach Tasse __cup__ nicht innerhalb von 4 Minuten wieder bereit (zuletzt gesehen: __seen__).",
+    "unknown": "unbekannt",
+    "notify": "**__name__**: Die Zubereitungsserie wurde nach __started__ von __requested__ Tassen gestoppt. __reason__"
+  },
+  "option": {
+    "temperature_low": "Niedrig",
+    "temperature_normal": "Normal",
+    "temperature_high": "Hoch",
+    "strength_mild": "Mild",
+    "strength_normal": "Normal",
+    "strength_strong": "Stark",
+    "strength_x_mild": "Extra mild",
+    "strength_x_strong": "Extra stark",
+    "ground_coffee": "Gemahlener Kaffee"
+  },
+  "setting": {
+    "not_supported": "Von diesem Gerät nicht unterstützt",
+    "to": "bis",
+    "coffee": "Kaffee",
+    "espresso": "Espresso",
+    "coffee_ml": "Kaffee (ml)",
+    "coffee_double_ml": "2x Kaffee (ml)",
+    "espresso_ml": "Espresso (ml)",
+    "espresso_double_ml": "2x Espresso (ml)",
+    "hotwater_ml": "Heißwasser (ml)",
+    "strength_unavailable": "__label__stärke __level__ ist an diesem Gerät nicht verfügbar. Gültig: __valid__.",
+    "level_unavailable": "Stärke __level__ ist an diesem Gerät nicht verfügbar. Gültig: __valid__.",
+    "amount_range": "__label__ muss an diesem Gerät zwischen __min__ und __max__ ml liegen.",
+    "amount_range_steps": "__label__ muss an diesem Gerät zwischen __min__ und __max__ ml liegen, in Schritten von __step__."
   }
 }

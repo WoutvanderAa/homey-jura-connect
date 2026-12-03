@@ -69,5 +69,57 @@
     "deadline_check": "This brew command was not sent: the machine could not be reached within __seconds__ seconds. Another brew may have started: check the machine before trying again.",
     "dropped_before_retry": "The connection to the machine dropped before this brew command was sent, so it did not reach the machine. Try again.",
     "dropped_before_check": "The connection to the machine dropped before this brew command was sent, so it did not reach the machine. Another brew may have started: check the machine before trying again."
+  },
+  "card": {
+    "ground_coffee_unavailable": "Pick the strength again in this card: \"Ground coffee\" is not available for __product__.",
+    "strength_unavailable": "Pick the strength again in this card: \"__strength__\" is not available for __product__.",
+    "ground_coffee_series": "Ground coffee is only possible in \"Brew a product\", one cup at a time. Pick the strength again in this card.",
+    "temperature_unavailable": "Pick the temperature again in this card: \"__id__\" is not available for __product__.",
+    "count": "Choose a number of cups from 1 to __max__.",
+    "amount_bypass": "The amount of __name__ cannot be set in a flow yet. Leave the amount empty.",
+    "amount_range": "The amount for __name__ must be between __min__ and __max__ ml, for this machine.",
+    "amount_range_steps": "The amount for __name__ must be between __min__ and __max__ ml, in steps of __step__, for this machine.",
+    "milk_separate": "__name__ on this machine makes milk and milk foam separately, so the milk time cannot be set in a flow yet. Leave Milk empty.",
+    "milk_range": "The milk time for __name__ must be between __lo__ and __hi__ seconds on this machine."
+  },
+  "series": {
+    "already": "A brew series is already running on this machine. Stop it first or wait until it is done.",
+    "stopping": "The brew series on this machine is stopping after the cup on its way. Try again in a moment.",
+    "stopped": "Stopped by a flow.",
+    "settings": "The connection settings of the device changed.",
+    "internal": "The brew series stopped because of an internal error.",
+    "switched_off": "The machine is switched off.",
+    "attention": "The machine needs attention (__alarms__).",
+    "completed": "All __count__ cups were accepted.",
+    "not_seen": "The machine accepted cup __cup__, but the cup was never seen.",
+    "not_ready": "The machine did not get ready again within 4 minutes after cup __cup__ (last seen: __seen__).",
+    "unknown": "unknown",
+    "notify": "**__name__**: the brew series stopped after __started__ of __requested__ cups. __reason__"
+  },
+  "option": {
+    "temperature_low": "Low",
+    "temperature_normal": "Normal",
+    "temperature_high": "High",
+    "strength_mild": "Mild",
+    "strength_normal": "Normal",
+    "strength_strong": "Strong",
+    "strength_x_mild": "X Mild",
+    "strength_x_strong": "X Strong",
+    "ground_coffee": "Ground coffee"
+  },
+  "setting": {
+    "not_supported": "Not supported by this machine",
+    "to": "to",
+    "coffee": "Coffee",
+    "espresso": "Espresso",
+    "coffee_ml": "Coffee (ml)",
+    "coffee_double_ml": "2x Coffee (ml)",
+    "espresso_ml": "Espresso (ml)",
+    "espresso_double_ml": "2x Espresso (ml)",
+    "hotwater_ml": "Hot water (ml)",
+    "strength_unavailable": "__label__ strength __level__ isn't available on this machine. Valid: __valid__.",
+    "level_unavailable": "Strength __level__ isn't available on this machine. Valid: __valid__.",
+    "amount_range": "__label__ must be between __min__ and __max__ ml, for this machine.",
+    "amount_range_steps": "__label__ must be between __min__ and __max__ ml, in steps of __step__, for this machine."
   }
 }
