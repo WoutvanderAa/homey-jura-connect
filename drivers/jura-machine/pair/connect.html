@@ -48,7 +48,7 @@
 <div id="prompt" class="prompt">Connecting…</div>
 
 <div id="picker" class="picker" style="display:none">
-  <p>Couldn't auto-detect this machine's exact model from its article
+  <p id="picker-hint">Couldn't auto-detect this machine's exact model from its article
      number. Pick the closest match. You can correct it later in the
      device settings if brewing looks off.</p>
   <select id="model-select"></select>
@@ -58,7 +58,7 @@
 </div>
 
 <div id="pinPrompt" class="picker" style="display:none">
-  <p>This machine has a security PIN set (configured via the J.O.E.
+  <p id="pin-hint">This machine has a security PIN set (configured via the J.O.E.
      app). Enter it to pair.</p>
   <div id="pin-error" class="error-box" style="display:none"></div>
   <input id="pin-input" type="password" autocomplete="off" inputmode="numeric" placeholder="PIN">
@@ -73,10 +73,39 @@
 </div>
 
 <script>
+  // Every visible text goes through t(key, english): Homey.__ (locales/<lang>.json)
+  // when it gives a usable string, otherwise the English text written here. The
+  // real Homey.__ returns the key itself for a key it does not know, so a result
+  // equal to the key does not count. Tokens are filled with a function replacer,
+  // so a "$" in a value stays literal.
+  function t(key, english, tokens) {
+    try {
+      if (typeof Homey !== 'undefined' && Homey && typeof Homey.__ === 'function') {
+        const result = Homey.__(key, tokens);
+        if (typeof result === 'string' && result !== '' && result !== key) return result;
+      }
+    } catch (e) {
+      // fall through to the English text
+    }
+    return english.replace(/__([A-Za-z0-9_]+?)__/g, (whole, name) => (
+      tokens && Object.prototype.hasOwnProperty.call(tokens, name) ? String(tokens[name]) : whole
+    ));
+  }
+
   // Set once discovery/the manual picker resolves it, then reused across
   // a pin retry -- each pair/*.html is a fresh page load with no other
   // way to remember a prior choice between runHandshake() calls.
   let chosenProfileCode;
+
+  function applyStaticTexts() {
+    document.getElementById('prompt').textContent = t('pair.connecting', 'Connecting…');
+    document.getElementById('picker-hint').textContent = t('pair.picker_hint', "Couldn't auto-detect this machine's exact model from its article number. Pick the closest match. You can correct it later in the device settings if brewing looks off.");
+    document.getElementById('continue').textContent = t('pair.continue', 'Continue');
+    document.getElementById('pin-hint').textContent = t('pair.pin_hint', 'This machine has a security PIN set (configured via the J.O.E. app). Enter it to pair.');
+    document.getElementById('pin-input').placeholder = t('pair.pin_placeholder', 'PIN');
+    document.getElementById('pin-submit').textContent = t('pair.connect', 'Connect');
+    document.getElementById('retry').textContent = t('pair.try_again', 'Try again');
+  }
 
   function hideAllPanels() {
     document.getElementById('spinner').style.display = 'none';
@@ -105,7 +134,7 @@
     const pinError = document.getElementById('pin-error');
     if (rejected) {
       document.getElementById('pin-input').value = '';
-      pinError.textContent = 'That PIN was not accepted. Check it in the J.O.E. app and try again.';
+      pinError.textContent = t('pair.pin_rejected', 'That PIN was not accepted. Check it in the J.O.E. app and try again.');
       pinError.style.display = 'block';
     } else {
       pinError.style.display = 'none';
@@ -119,13 +148,13 @@
     hideAllPanels();
     document.getElementById('spinner').style.display = 'block';
     document.getElementById('prompt').style.display = 'block';
-    document.getElementById('prompt').textContent = 'Connecting to the coffee machine…';
+    document.getElementById('prompt').textContent = t('pair.connecting_machine', 'Connecting to the coffee machine…');
 
     Homey.emit('pair', { manualProfileCode: chosenProfileCode, pin })
       .then((paired) => {
-        document.getElementById('prompt').textContent = 'Connected! Adding device…';
+        document.getElementById('prompt').textContent = t('pair.connected', 'Connected! Adding device…');
         return Homey.createDevice({
-          name: paired.name || 'Jura Coffee Machine',
+          name: paired.name || t('pair.device_name', 'Jura Coffee Machine'),
           data: { id: 'jura-' + paired.address.replace(/\./g, '-') + '-' + Date.now() },
           store: {
             address: paired.address,
@@ -184,7 +213,7 @@
     placeholder.value = '';
     placeholder.disabled = true;
     placeholder.selected = true;
-    placeholder.textContent = 'Choose your machine model';
+    placeholder.textContent = t('pair.choose_model', 'Choose your machine model');
     select.appendChild(placeholder);
 
     models.forEach((m) => {
@@ -209,7 +238,7 @@
   function start() {
     Homey.emit('get_selected_machine')
       .then((machine) => {
-        if (!machine) throw new Error('No machine selected, please go back and pick one');
+        if (!machine) throw new Error(t('pair.no_machine', 'No machine selected, please go back and pick one'));
         if (machine.detectedModel) {
           // Auto-detected from the article number -- go straight to the handshake.
           chosenProfileCode = undefined;
@@ -235,7 +264,7 @@
     const pin = document.getElementById('pin-input').value.trim();
     if (pin.includes(',')) {
       const pinError = document.getElementById('pin-error');
-      pinError.textContent = 'A PIN cannot contain a comma.';
+      pinError.textContent = t('pair.pin_comma', 'A PIN cannot contain a comma.');
       pinError.style.display = 'block';
       document.getElementById('pin-input').focus();
       return;
@@ -246,5 +275,6 @@
     if (e.key === 'Enter') document.getElementById('pin-submit').click();
   });
 
+  applyStaticTexts();
   start();
 </script>

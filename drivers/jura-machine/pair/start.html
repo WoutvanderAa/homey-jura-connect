@@ -64,7 +64,7 @@
 
 <div class="manual">
   <hr>
-  <p>Machine not found automatically (e.g. on a different VLAN/subnet)?
+  <p id="manual-hint">Machine not found automatically (e.g. on a different VLAN/subnet)?
      Enter its IP address directly. You can find it in your router's
      DHCP client list or the J.O.E. app's network settings.</p>
   <div class="row">
@@ -75,11 +75,36 @@
 </div>
 
 <script>
+  // Every visible text goes through t(key, english): Homey.__ (locales/<lang>.json)
+  // when it gives a usable string, otherwise the English text written here. The
+  // real Homey.__ returns the key itself for a key it does not know, so a result
+  // equal to the key does not count. Tokens are filled with a function replacer,
+  // so a "$" in a value stays literal.
+  function t(key, english, tokens) {
+    try {
+      if (typeof Homey !== 'undefined' && Homey && typeof Homey.__ === 'function') {
+        const result = Homey.__(key, tokens);
+        if (typeof result === 'string' && result !== '' && result !== key) return result;
+      }
+    } catch (e) {
+      // fall through to the English text
+    }
+    return english.replace(/__([A-Za-z0-9_]+?)__/g, (whole, name) => (
+      tokens && Object.prototype.hasOwnProperty.call(tokens, name) ? String(tokens[name]) : whole
+    ));
+  }
+
   window.onerror = function (msg, url, line, col, error) {
     const status = document.getElementById('status');
-    if (status) { status.textContent = 'JS error: ' + msg + ' (line ' + line + ')'; status.className = 'status error'; }
+    if (status) { status.textContent = t('pair.js_error', 'JS error: __message__ (line __line__)', { message: msg, line }); status.className = 'status error'; }
     return false;
   };
+
+  function applyStaticTexts() {
+    document.getElementById('retry').textContent = t('pair.scan_again', 'Scan again');
+    document.getElementById('manual-hint').textContent = t('pair.manual_hint', "Machine not found automatically (e.g. on a different VLAN/subnet)? Enter its IP address directly. You can find it in your router's DHCP client list or the J.O.E. app's network settings.");
+    document.getElementById('manual-connect').textContent = t('pair.connect', 'Connect');
+  }
 
   function renderMachines(machines) {
     const list = document.getElementById('list');
@@ -90,16 +115,16 @@
 
     if (machines.length === 0) {
       status.className = 'status';
-      status.textContent = 'No machines found. Make sure the coffee machine is powered on and connected to the same WiFi network, then try again.';
+      status.textContent = t('pair.none_found', 'No machines found. Make sure the coffee machine is powered on and connected to the same WiFi network, then try again.');
       return;
     }
     status.className = 'status';
-    status.textContent = 'Select your machine:';
+    status.textContent = t('pair.select_machine', 'Select your machine:');
 
     machines.forEach((m) => {
       const row = document.createElement('div');
       row.className = 'machine';
-      const modelLabel = m.detectedModel ? m.detectedModel.label : 'Model not recognised: you pick it on the next screen';
+      const modelLabel = m.detectedModel ? m.detectedModel.label : t('pair.model_unknown', 'Model not recognised: you pick it on the next screen');
 
       // Built with createElement/textContent, not innerHTML: m.name and
       // m.fw come straight off the UDP discovery reply (lib/discovery.js's
@@ -111,10 +136,10 @@
       const info = document.createElement('div');
       const nameEl = document.createElement('div');
       nameEl.className = 'name';
-      nameEl.textContent = m.name || 'Jura machine';
+      nameEl.textContent = m.name || t('pair.machine_name', 'Jura machine');
       const metaEl = document.createElement('div');
       metaEl.className = 'meta';
-      metaEl.textContent = m.address + ' · ' + (m.fw || '') + (m.articleNumber ? ' · art. ' + m.articleNumber : '') + (m.hwId ? ' · hwId ' + m.hwId : '');
+      metaEl.textContent = m.address + ' · ' + (m.fw || '') + (m.articleNumber ? ' · ' + t('pair.article_short', 'art. __number__', { number: m.articleNumber }) : '') + (m.hwId ? ' · hwId ' + m.hwId : '');
       const modelEl = document.createElement('div');
       modelEl.className = 'meta';
       modelEl.textContent = modelLabel;
@@ -124,26 +149,26 @@
       if (m.ready || m.standby) {
         const badge = document.createElement('span');
         badge.className = m.ready ? 'badge ready' : 'badge standby';
-        badge.textContent = m.ready ? 'Ready' : 'Standby';
+        badge.textContent = m.ready ? t('pair.ready', 'Ready') : t('pair.standby', 'Standby');
         row.appendChild(badge);
       }
 
       row.onclick = () => {
         try {
           status.className = 'status';
-          status.textContent = 'Connecting to ' + m.address + '…';
+          status.textContent = t('pair.connecting_to', 'Connecting to __address__…', { address: m.address });
           if (typeof Homey.setNavigationCloseable === 'function') Homey.setNavigationCloseable(false);
           Homey.emit('select_machine', m)
             .then(() => Homey.showView('connect'))
             .catch((err) => {
               if (typeof Homey.setNavigationCloseable === 'function') Homey.setNavigationCloseable(true);
               status.className = 'status error';
-              status.textContent = 'Could not select machine: ' + (err && err.message ? err.message : err);
+              status.textContent = t('pair.select_failed', 'Could not select machine: __error__', { error: err && err.message ? err.message : err });
             });
         } catch (e) {
           if (typeof Homey.setNavigationCloseable === 'function') Homey.setNavigationCloseable(true);
           status.className = 'status error';
-          status.textContent = 'Error on click: ' + (e && e.message ? e.message : e);
+          status.textContent = t('pair.click_error', 'Error on click: __error__', { error: e && e.message ? e.message : e });
         }
       };
       list.appendChild(row);
@@ -153,13 +178,13 @@
   function scan() {
     const status = document.getElementById('status');
     status.className = 'status';
-    status.textContent = 'Scanning your network for Jura coffee machines…';
+    status.textContent = t('pair.scanning', 'Scanning your network for Jura coffee machines…');
     document.getElementById('list').innerHTML = '';
     Homey.emit('discover')
       .then(renderMachines)
       .catch((err) => {
         status.className = 'status error';
-        status.textContent = 'Scan failed: ' + (err && err.message ? err.message : err);
+        status.textContent = t('pair.scan_failed', 'Scan failed: __error__', { error: err && err.message ? err.message : err });
       });
   }
 
@@ -177,7 +202,7 @@
     field.value = address;
     const m = IPV4_RE.exec(address);
     if (!m || m.slice(1).some((part) => Number(part) > 255)) {
-      errEl.textContent = 'Enter a valid IPv4 address, e.g. 192.168.1.50';
+      errEl.textContent = t('pair.invalid_ipv4', 'Enter a valid IPv4 address, e.g. 192.168.1.50');
       errEl.style.display = 'block';
       return;
     }
@@ -218,5 +243,6 @@
   });
 
   // Kick off the first scan as soon as this view is shown.
+  applyStaticTexts();
   scan();
 </script>
