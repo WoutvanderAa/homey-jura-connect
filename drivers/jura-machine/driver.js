@@ -4,8 +4,13 @@ const { Driver } = require('homey');
 const discovery = require('../../lib/discovery');
 const models = require('../../lib/models');
 const { assertLocalAddress } = require('../../lib/address');
-const { JuraClient, isMachineClosedError } = require('../../lib/juraClient');
+const { JuraClient, isMachineClosedError, failedWithoutSession } = require('../../lib/juraClient');
+const { redactFrame, clipText } = require('../../lib/frameLog');
 const { translate } = require('../../lib/i18n');
+
+// The longest the raw text of a failed connect is in the text the pairing
+// screen shows (the same as UNAVAILABLE_TEXT_MAX in device.js).
+const PAIR_REASON_MAX = 200;
 
 /**
  * Gives an error of lib/ that carries err.i18n = { key, tokens } its message in
@@ -219,6 +224,20 @@ class JuraMachineDriver extends Driver {
               'The machine ended the connection during pairing. Confirm the Connect prompt on the machine, close the J.O.E. app if it is connected, and try again.'
             )
           );
+        }
+        // The connect failed before there was any TCP session (the machine is
+        // off, or not reachable at this address, or did not open the socket in
+        // time): the raw text goes to the log, the user gets a sentence that
+        // quotes it. The reason is redacted and cut like the text of any socket
+        // (see safeText in device.js). In English the sentence is the raw text
+        // alone (locales/en.json pair.unreachable is "__reason__"), as before
+        // 0.16.0; nl and de say it in words and quote the raw text in brackets.
+        if (failedWithoutSession(err)) {
+          this.error('Pair: connect failed:', err.message);
+          const reason = clipText(redactFrame(err.message), PAIR_REASON_MAX);
+          const unreachable = new Error(translate(this.homey, 'pair.unreachable', { reason }, reason));
+          if (err.code !== undefined) unreachable.code = err.code;
+          throw unreachable;
         }
         // The timeout of the handshake carries err.i18n (lib/juraClient.js);
         // any other error comes back as it is.

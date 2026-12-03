@@ -38,6 +38,7 @@
     "prompt": "Das Gerät sollte eine „Connect“-Meldung anzeigen. Bestätige sie am Display des Geräts (die Taste hängt vom Modell ab: oft OK oder das Häkchen, bei manchen Modellen die Bohnentaste). Wartezeit: bis zu __seconds__ Sekunden.",
     "timeout": "Keine Antwort vom Gerät innerhalb von __ms__ ms. Hast du das Hinzufügen am Gerät bestätigt?",
     "timeout_short": "Keine Antwort vom Gerät innerhalb von __ms__ ms.",
+    "unreachable": "Das Gerät ist unter dieser Adresse nicht erreichbar (__reason__). Prüfe, ob das Gerät eingeschaltet und im selben Netzwerk ist, und schließe die J.O.E.-App, falls sie verbunden ist.",
     "experimental_suffix": ", experimentell, ungetestet"
   },
   "address": {
@@ -49,7 +50,10 @@
     "unreachable": "Das Gerät scheint ausgeschaltet oder im Netzwerk nicht erreichbar zu sein.",
     "connection_ended": "Das Gerät hat die Verbindung getrennt. Schließe die J.O.E.-App, falls sie mit dem Gerät verbunden ist; der Verbindungsaufbau wird automatisch wiederholt.",
     "no_answer": "Das Gerät hat beim Verbinden nicht geantwortet. Schließe die J.O.E.-App, falls sie mit dem Gerät verbunden ist; der Verbindungsaufbau wird automatisch wiederholt.",
-    "handshake_rejected": "Verbindung vom Gerät abgelehnt (__state__). Falls das weiterhin auftritt, entferne das Gerät in Homey und füge es erneut hinzu."
+    "handshake_rejected": "Verbindung vom Gerät abgelehnt (__state__). Falls das weiterhin auftritt, entferne das Gerät in Homey und füge es erneut hinzu.",
+    "connect_cancelled": "Verbindungsversuch abgebrochen: Das Gerät wurde in Homey zurückgesetzt oder entfernt, während die Verbindung aufgebaut wurde.",
+    "connection_ended_connecting": "Das Gerät hat die Verbindung während des Verbindungsaufbaus getrennt.",
+    "failed": "Fehler bei der Verbindung zum Gerät (__reason__)."
   },
   "brew": {
     "off_blocked": "Dieses Gerät lässt sich nicht aus der Ferne ausschalten: Drücke die Ein/Aus-Taste am Gerät selbst.",
@@ -74,7 +78,7 @@
     "ground_coffee_unavailable": "Wähle die Stärke in dieser Karte erneut: „Gemahlener Kaffee“ ist für __product__ nicht verfügbar.",
     "strength_unavailable": "Wähle die Stärke in dieser Karte erneut: „__strength__“ ist für __product__ nicht verfügbar.",
     "ground_coffee_series": "Gemahlener Kaffee ist nur in „Produkt zubereiten“ möglich, jeweils eine Tasse. Wähle die Stärke in dieser Karte erneut.",
-    "temperature_unavailable": "Wähle die Temperatur in dieser Karte erneut: „__id__“ ist für __product__ nicht verfügbar.",
+    "temperature_unavailable": "Wähle die Temperatur in dieser Karte erneut: „__temperature__“ ist für __product__ nicht verfügbar.",
     "count": "Wähle zwischen 1 und __max__ Tassen.",
     "amount_bypass": "Die Menge von __name__ kann noch nicht in einem Flow eingestellt werden. Lass die Menge leer.",
     "amount_range": "Die Menge für __name__ muss an diesem Gerät zwischen __min__ und __max__ ml liegen.",

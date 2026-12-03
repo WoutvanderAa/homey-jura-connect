@@ -97,7 +97,7 @@ class JuraConnectApp extends App {
       if (amount !== null) overrides.water_amount = amount;
       const milk = milkTime(getDeviceProfile(args.device), args.product.id, args.milk);
       if (milk !== null) overrides[milk.kind] = milk.value;
-      const temperature = temperatureChoice(getDeviceProfile(args.device), args.product.id, args.temperature);
+      const temperature = temperatureChoice(getDeviceProfile(args.device), args.product.id, args.temperature, this.homey);
       if (temperature !== null) overrides.temperature = temperature;
       await args.device.brew(args.product.id, overrides);
       return true;
@@ -297,7 +297,7 @@ class JuraConnectApp extends App {
       if (amount !== null) overrides.water_amount = amount;
       const milk = milkTime(getDeviceProfile(args.device), args.product.id, args.milk);
       if (milk !== null) overrides[milk.kind] = milk.value;
-      const temperature = temperatureChoice(getDeviceProfile(args.device), args.product.id, args.temperature);
+      const temperature = temperatureChoice(getDeviceProfile(args.device), args.product.id, args.temperature, this.homey);
       if (temperature !== null) overrides.temperature = temperature;
       await args.device.startBrewSeries(args.product.id, overrides, count);
       return true;

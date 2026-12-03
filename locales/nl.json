@@ -38,6 +38,7 @@
     "prompt": "De koffiemachine zou een \"Connect\"-melding moeten tonen. Bevestig die op het display van de machine zelf (de knop verschilt per model: vaak OK of het vinkje, bij sommige modellen de bonenknop). Je hebt daar maximaal __seconds__ seconden voor.",
     "timeout": "Geen antwoord van de machine binnen __ms__ ms. Heb je het koppelen op de machine bevestigd?",
     "timeout_short": "Geen antwoord van de machine binnen __ms__ ms.",
+    "unreachable": "De machine is op dit adres niet bereikbaar (__reason__). Controleer of de machine aanstaat en op hetzelfde netwerk zit, en sluit de J.O.E.-app als die verbonden is.",
     "experimental_suffix": ", experimenteel, ongetest"
   },
   "address": {
@@ -49,7 +50,10 @@
     "unreachable": "De machine lijkt uit te staan of niet bereikbaar te zijn op het netwerk.",
     "connection_ended": "De machine heeft de verbinding verbroken. Sluit de J.O.E.-app als die met de machine verbonden is; Homey probeert automatisch opnieuw te verbinden.",
     "no_answer": "De machine antwoordde niet bij het verbinden. Sluit de J.O.E.-app als die met de machine verbonden is; Homey probeert automatisch opnieuw te verbinden.",
-    "handshake_rejected": "Verbinding geweigerd door de machine (__state__). Verwijder het apparaat en koppel het opnieuw als dit blijft gebeuren."
+    "handshake_rejected": "Verbinding geweigerd door de machine (__state__). Verwijder het apparaat en koppel het opnieuw als dit blijft gebeuren.",
+    "connect_cancelled": "Verbindingspoging geannuleerd: het apparaat is tijdens het verbinden gereset of verwijderd.",
+    "connection_ended_connecting": "De machine heeft de verbinding tijdens het verbinden verbroken.",
+    "failed": "Fout in de verbinding met de machine (__reason__)."
   },
   "brew": {
     "off_blocked": "Deze machine kan niet op afstand worden uitgezet: druk op de aan/uit-knop op de machine zelf.",
@@ -74,7 +78,7 @@
     "ground_coffee_unavailable": "Kies de sterkte opnieuw in deze kaart: \"Gemalen koffie\" is niet beschikbaar voor __product__.",
     "strength_unavailable": "Kies de sterkte opnieuw in deze kaart: \"__strength__\" is niet beschikbaar voor __product__.",
     "ground_coffee_series": "Gemalen koffie kan alleen in \"Zet een product\", één kop per keer. Kies de sterkte opnieuw in deze kaart.",
-    "temperature_unavailable": "Kies de temperatuur opnieuw in deze kaart: \"__id__\" is niet beschikbaar voor __product__.",
+    "temperature_unavailable": "Kies de temperatuur opnieuw in deze kaart: \"__temperature__\" is niet beschikbaar voor __product__.",
     "count": "Kies een aantal koppen van 1 tot en met __max__.",
     "amount_bypass": "De hoeveelheid van __name__ kan nog niet in een flow worden ingesteld. Laat de hoeveelheid leeg.",
     "amount_range": "De hoeveelheid voor __name__ moet op deze machine tussen __min__ en __max__ ml liggen.",
@@ -90,8 +94,8 @@
     "internal": "De zetreeks is gestopt door een interne fout.",
     "switched_off": "De machine is uitgeschakeld.",
     "attention": "De machine heeft aandacht nodig (__alarms__).",
-    "completed": "Alle __count__ koppen zijn aangenomen.",
-    "not_seen": "De machine nam kop __cup__ aan, maar die kop is nooit gezien.",
+    "completed": "Alle __count__ koppen zijn geaccepteerd.",
+    "not_seen": "De machine accepteerde kop __cup__, maar die kop is nooit gezien.",
     "not_ready": "De machine was na kop __cup__ niet binnen 4 minuten weer klaar (laatst gezien: __seen__).",
     "unknown": "onbekend",
     "notify": "**__name__**: de zetreeks is gestopt na __started__ van __requested__ koppen. __reason__"

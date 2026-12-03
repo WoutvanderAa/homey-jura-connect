@@ -344,7 +344,7 @@
               },
               "hint": {
                 "en": "Set automatically at pairing. Change if your router gave the machine a new IP.",
-                "nl": "Wordt automatisch gezet bij pairing. Aanpassen als de router een nieuw IP gaf.",
+                "nl": "Wordt automatisch gezet bij het koppelen. Aanpassen als de router een nieuw IP gaf.",
                 "de": "Wird beim Hinzufügen automatisch gesetzt. Ändere sie, wenn dein Router dem Gerät eine neue IP-Adresse zugewiesen hat."
               },
               "value": ""
@@ -359,7 +359,7 @@
               },
               "hint": {
                 "en": "Auto-detected at pairing when possible. Only change this if brewing/product names look wrong. The EF code in each option matches what the machine itself reports (hwId/data plate).",
-                "nl": "Waar mogelijk automatisch gedetecteerd bij pairing. Alleen aanpassen als zetten/productnamen niet kloppen. De EF-code in elke optie komt overeen met wat de machine zelf rapporteert (hwId/typeplaatje).",
+                "nl": "Waar mogelijk automatisch gedetecteerd bij het koppelen. Alleen aanpassen als zetten/productnamen niet kloppen. De EF-code in elke optie komt overeen met wat de machine zelf rapporteert (hwId/typeplaatje).",
                 "de": "Wird beim Hinzufügen nach Möglichkeit automatisch erkannt. Ändere es nur, wenn die Zubereitung oder die Produktnamen nicht stimmen. Der EF-Code in jeder Option entspricht dem, was das Gerät selbst meldet (hwId/Typenschild)."
               },
               "value": "EF538",

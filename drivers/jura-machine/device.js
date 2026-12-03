@@ -3,7 +3,7 @@
 const { Device } = require('homey');
 const models = require('../../lib/models');
 const profileLib = require('../../lib/profile');
-const { JuraClient, MachineStatus, AUTH_HASH_RE, PairingTimeout, isMachineClosedError, monotonicMs } = require('../../lib/juraClient');
+const { JuraClient, MachineStatus, AUTH_HASH_RE, PairingTimeout, isMachineClosedError, failedWithoutSession, monotonicMs } = require('../../lib/juraClient');
 const { redactFrame, clipText } = require('../../lib/frameLog');
 const { assertLocalAddress } = require('../../lib/address');
 const { translate, localizeError } = require('../../lib/i18n');
@@ -54,11 +54,6 @@ const MAINTENANCE_FINISHED_IDS = Object.freeze({
 // there is nothing to show (no reading yet, or the machine doesn't track
 // that maintenance type) -- same as the labels' own "value" in app.json.
 const STATISTICS_PLACEHOLDER = '—';
-
-// The WiFi module goes fully offline when the machine is powered off or
-// hits its auto-off timer -- surface that plainly instead of a raw
-// socket error code.
-const UNREACHABLE_CODES = new Set(['EHOSTUNREACH', 'ECONNREFUSED', 'ETIMEDOUT', 'ENETUNREACH']);
 
 // Seen live: polls used to fail several times in a row while the
 // machine was physically brewing. That was first put down to the WiFi
@@ -228,6 +223,8 @@ const CONNECT_CANCELLED_CODE = 'CONNECT_CANCELLED';
 function connectCancelledError() {
   const err = new Error('Connection attempt cancelled: the device was reset or removed while it was connecting.');
   err.code = CONNECT_CANCELLED_CODE;
+  // Its translation for the tile and a brew (see friendlyPollError); err.message stays English.
+  err.i18n = { key: 'tile.connect_cancelled' };
   return err;
 }
 
@@ -263,27 +260,10 @@ const LOG_TEXT_MAX = 300;
 // average follows from tfGapSumMs and tfGapCount.
 const BANKED_SUM_KEYS = ['tf', 'tv', 'hu', 'markers', 'other', 'tfGapCount', 'tfGapSumMs', 'droppedReplies'];
 
-// The text of the timeout that JuraClient._rawConnect gives a socket that did
-// not open in time.
-const CONNECT_TIMEOUT_RE = /^connect timeout after /;
-
 // The text of the timeout that JuraClient._doHandshake gives a handshake that
 // was not answered in time (a PairingTimeout), with or without the question
 // that follows it.
 const HANDSHAKE_TIMEOUT_RE = /^no handshake reply within /;
-
-/**
- * Whether a connect failed before there was any TCP session: the socket could
- * not be opened (an error code of UNREACHABLE_CODES: the machine is off or not
- * reachable) or did not open in time (the timeout of the raw socket). With no
- * session the machine cannot have reset anything because we came back too soon,
- * so such a failure does not lengthen the wait for the next connect (see
- * _doConnect). A handshake that was refused, reset or not answered did have a
- * session, and does count.
- */
-function failedWithoutSession(err) {
-  return UNREACHABLE_CODES.has(err.code) || CONNECT_TIMEOUT_RE.test(String(err.message));
-}
 
 /**
  * What the tile (and a brew that cannot connect) says for a failed connect or
@@ -323,7 +303,11 @@ function friendlyPollError(err) {
   if (err.i18n && typeof err.i18n.key === 'string') {
     return { key: err.i18n.key, tokens: err.i18n.tokens, english: err.message };
   }
-  return { english: err.message };
+  // Anything else: the tile and the brew say that the connection failed and
+  // quote the raw text, cut and redacted like the English text (safeText). In
+  // English the sentence is the quoted text alone (locales/en.json tile.failed),
+  // so English stays what the error says.
+  return { key: 'tile.failed', tokens: { reason: safeText(err.message, UNAVAILABLE_TEXT_MAX) }, english: err.message };
 }
 
 /** Text that may quote a frame, made safe to show or log: see MACHINE_TEXT_MAX. */
@@ -844,7 +828,13 @@ class JuraMachineDevice extends Device {
     // settings; an empty field stays what it was: no override, the address from
     // pairing is used (see _buildClient).
     if (changedKeys.includes('address') && newSettings.address) {
-      assertLocalAddress(newSettings.address);
+      try {
+        assertLocalAddress(newSettings.address);
+      } catch (err) {
+        // The error carries its translation (lib/address.js): Homey shows the
+        // message of what is thrown here in the settings page.
+        throw localizeError(this.homey, err);
+      }
     }
 
     // Validate first, before any of the side effects below run --
@@ -1472,7 +1462,11 @@ class JuraMachineDevice extends Device {
     // (see _buildClient). That connect failed and says why, so that it counts
     // (see the catch of _doConnect) and nobody is told the device was reset.
     if (this._endedByMachine === client) {
-      throw client.lastCloseReason || new Error('The machine ended the connection while it was connecting.');
+      if (client.lastCloseReason) throw client.lastCloseReason;
+      const ended = new Error('The machine ended the connection while it was connecting.');
+      // Its translation for the tile and a brew (see friendlyPollError); err.message stays English.
+      ended.i18n = { key: 'tile.connection_ended_connecting' };
+      throw ended;
     }
     throw connectCancelledError();
   }
