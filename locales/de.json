@@ -29,6 +29,45 @@
     "pin_rejected": "Diese PIN wurde nicht akzeptiert. Prüfe sie in der J.O.E.-App und versuche es erneut.",
     "choose_model": "Wähle das Modell deines Geräts",
     "no_machine": "Kein Gerät ausgewählt, bitte geh zurück und wähle eines aus",
-    "pin_comma": "Eine PIN darf kein Komma enthalten."
+    "pin_comma": "Eine PIN darf kein Komma enthalten.",
+    "no_profile": "Kein Geräteprofil ausgewählt. Wähle bitte eines aus der Liste aus",
+    "rejected": "Das Gerät hat das Hinzufügen abgelehnt: __state__",
+    "unusable_token": "Das Gerät hat das Hinzufügen akzeptiert, aber einen unbrauchbaren Token gesendet (Länge __length__). Bitte melde das.",
+    "no_auth_hash": "Das Gerät hat das Hinzufügen akzeptiert, aber keinen Authentifizierungs-Hash zurückgegeben. Bitte versuche es erneut.",
+    "connection_ended": "Das Gerät hat die Verbindung beim Hinzufügen getrennt. Bestätige die Connect-Meldung am Gerät, schließe die J.O.E.-App, falls sie verbunden ist, und versuche es erneut.",
+    "prompt": "Das Gerät sollte eine „Connect“-Meldung anzeigen. Bestätige sie am Display des Geräts (die Taste hängt vom Modell ab: oft OK oder das Häkchen, bei manchen Modellen die Bohnentaste). Wartezeit: bis zu __seconds__ Sekunden.",
+    "timeout": "Keine Antwort vom Gerät innerhalb von __ms__ ms. Hast du das Hinzufügen am Gerät bestätigt?",
+    "timeout_short": "Keine Antwort vom Gerät innerhalb von __ms__ ms.",
+    "experimental_suffix": ", experimentell, ungetestet"
+  },
+  "address": {
+    "not_local": "Das ist keine Adresse im lokalen Netzwerk. Gib die IPv4-Adresse des Geräts in deinem Heimnetzwerk ein, ohne Leerzeichen oder führende Nullen, z. B. 192.168.1.50."
+  },
+  "tile": {
+    "switched_off": "Das Gerät ist ausgeschaltet.",
+    "no_status": "Kein Status vom Gerät.",
+    "unreachable": "Das Gerät scheint ausgeschaltet oder im Netzwerk nicht erreichbar zu sein.",
+    "connection_ended": "Das Gerät hat die Verbindung getrennt. Schließe die J.O.E.-App, falls sie mit dem Gerät verbunden ist; der Verbindungsaufbau wird automatisch wiederholt.",
+    "no_answer": "Das Gerät hat beim Verbinden nicht geantwortet. Schließe die J.O.E.-App, falls sie mit dem Gerät verbunden ist; der Verbindungsaufbau wird automatisch wiederholt.",
+    "handshake_rejected": "Verbindung vom Gerät abgelehnt (__state__). Falls das weiterhin auftritt, entferne das Gerät in Homey und füge es erneut hinzu."
+  },
+  "brew": {
+    "off_blocked": "Dieses Gerät lässt sich nicht aus der Ferne ausschalten: Drücke die Ein/Aus-Taste am Gerät selbst.",
+    "on_blocked": "Dieses Gerät lässt sich nicht aus der Ferne einschalten: Drücke die Ein/Aus-Taste am Gerät selbst.",
+    "no_double_espresso": "Dieses Gerät hat keinen 2x Espresso.",
+    "no_double_coffee": "Dieses Gerät hat keinen 2x Kaffee.",
+    "guard_switching_off": "Das Gerät schaltet sich gerade aus, daher wurde dieser Zubereitungsbefehl nicht gesendet.",
+    "guard_attention": "Das Gerät braucht Aufmerksamkeit (__alarms__), daher wurde dieser Zubereitungsbefehl nicht gesendet. Behebe das Problem und versuche es erneut.",
+    "guard_not_ready": "Das Gerät ist noch nicht bereit (__alarms__), daher wurde dieser Zubereitungsbefehl nicht gesendet. Versuche es gleich noch einmal.",
+    "busy_phase": "Das Gerät ist beschäftigt (ein Getränk, eine Spülung oder ein Programm läuft), daher wurde dieser Zubereitungsbefehl nicht gesendet. Versuche es erneut, wenn es fertig ist.",
+    "busy": "Das Gerät ist beschäftigt (ein Getränk oder eine Spülung läuft), daher wurde dieser Zubereitungsbefehl nicht gesendet. Versuche es erneut, wenn es fertig ist.",
+    "ground_coffee_only": "Gemahlener Kaffee ist nur für Kaffee und Espresso bei der Jura C3 verfügbar. Es wurde nichts gesendet.",
+    "no_reply": "Das Gerät hat nicht innerhalb von __seconds__ Sekunden auf den Zubereitungsbefehl reagiert. Vielleicht kam es gerade aus dem Energiesparmodus: Prüfe es zuerst, damit du kein zweites Getränk bekommst.",
+    "refused": "Zubereitung abgelehnt (Antwort: __reply__). Das Gerät ist evtl. beschäftigt oder braucht Aufmerksamkeit: Prüfe Wasser, Bohnen und Restwasserschale.",
+    "dropped": "Die Verbindung zum Gerät ist beim Zubereitungsbefehl abgebrochen. Prüfe, ob die Zubereitung gestartet ist, bevor du es erneut versuchst.",
+    "deadline_retry": "Dieser Zubereitungsbefehl wurde nicht gesendet: Das Gerät war innerhalb von __seconds__ Sekunden nicht erreichbar. Versuche es erneut.",
+    "deadline_check": "Dieser Zubereitungsbefehl wurde nicht gesendet: Das Gerät war innerhalb von __seconds__ Sekunden nicht erreichbar. Vielleicht läuft schon eine andere Zubereitung: Prüfe das Gerät vor einem neuen Versuch.",
+    "dropped_before_retry": "Die Verbindung zum Gerät ist abgebrochen, bevor dieser Zubereitungsbefehl gesendet wurde, daher ist er nicht beim Gerät angekommen. Versuche es erneut.",
+    "dropped_before_check": "Die Verbindung zum Gerät ist abgebrochen, bevor dieser Zubereitungsbefehl gesendet wurde. Vielleicht läuft schon eine andere Zubereitung: Prüfe das Gerät vor einem neuen Versuch."
   }
 }

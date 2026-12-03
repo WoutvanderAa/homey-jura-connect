@@ -29,6 +29,45 @@
     "pin_rejected": "That PIN was not accepted. Check it in the J.O.E. app and try again.",
     "choose_model": "Choose your machine model",
     "no_machine": "No machine selected, please go back and pick one",
-    "pin_comma": "A PIN cannot contain a comma."
+    "pin_comma": "A PIN cannot contain a comma.",
+    "no_profile": "No machine profile selected. Please pick one from the list",
+    "rejected": "Pairing rejected by machine: __state__",
+    "unusable_token": "Machine accepted pairing but sent an unusable token (length __length__). Please report this.",
+    "no_auth_hash": "Machine accepted pairing but returned no auth hash. Please retry.",
+    "connection_ended": "The machine ended the connection during pairing. Confirm the Connect prompt on the machine, close the J.O.E. app if it is connected, and try again.",
+    "prompt": "Coffee machine should be showing a \"Connect\" prompt. Confirm it on the machine's own display to accept (the exact button varies by model: often OK/checkmark, on some models the bean button) (waiting up to __seconds__s).",
+    "timeout": "no handshake reply within __ms__ms -- did the user accept on the machine?",
+    "timeout_short": "no handshake reply within __ms__ms",
+    "experimental_suffix": ", experimental, untested"
+  },
+  "address": {
+    "not_local": "That is not a local network address. Enter the machine's IPv4 address on your home network, without spaces or leading zeros, for example 192.168.1.50."
+  },
+  "tile": {
+    "switched_off": "The machine is switched off.",
+    "no_status": "No status from the machine.",
+    "unreachable": "Machine appears to be off or unreachable on the network.",
+    "connection_ended": "The machine ended the connection. If the J.O.E. app is connected to the machine, close it; the connection is retried automatically.",
+    "no_answer": "The machine did not answer when connecting. If the J.O.E. app is connected to the machine, close it; the connection is retried automatically.",
+    "handshake_rejected": "Handshake rejected (__state__). If this persists, remove and re-pair the device."
+  },
+  "brew": {
+    "off_blocked": "This machine cannot be switched off remotely: press the power button on the machine itself.",
+    "on_blocked": "This machine cannot be switched on remotely: press the power button on the machine itself.",
+    "no_double_espresso": "This machine has no 2-cup espresso.",
+    "no_double_coffee": "This machine has no 2-cup coffee.",
+    "guard_switching_off": "The machine is switching off, so this brew command was not sent.",
+    "guard_attention": "The machine needs attention (__alarms__), so this brew command was not sent. Fix it and try again.",
+    "guard_not_ready": "The machine is not ready yet (__alarms__), so this brew command was not sent. Try again in a moment.",
+    "busy_phase": "The machine is busy (a drink, a rinse or a programme is running), so this brew command was not sent. Try again when it is done.",
+    "busy": "The machine is busy (a drink or a rinse is running), so this brew command was not sent. Try again when it is done.",
+    "ground_coffee_only": "Ground coffee is only available for coffee and espresso on the Jura C3. Nothing was sent.",
+    "no_reply": "The machine did not respond to the brew command within __seconds__ seconds. It may only have woken up from energy saving: check the machine before trying again, so you don't get a second drink.",
+    "refused": "The machine refused the brew command (reply: __reply__). It may be busy or need attention: check water, beans and the drip tray.",
+    "dropped": "The connection to the machine dropped during the brew command. Check whether it started before trying again.",
+    "deadline_retry": "This brew command was not sent: the machine could not be reached within __seconds__ seconds. Try again.",
+    "deadline_check": "This brew command was not sent: the machine could not be reached within __seconds__ seconds. Another brew may have started: check the machine before trying again.",
+    "dropped_before_retry": "The connection to the machine dropped before this brew command was sent, so it did not reach the machine. Try again.",
+    "dropped_before_check": "The connection to the machine dropped before this brew command was sent, so it did not reach the machine. Another brew may have started: check the machine before trying again."
   }
 }

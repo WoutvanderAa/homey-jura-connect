@@ -5,6 +5,20 @@ const discovery = require('../../lib/discovery');
 const models = require('../../lib/models');
 const { assertLocalAddress } = require('../../lib/address');
 const { JuraClient, isMachineClosedError } = require('../../lib/juraClient');
+const { translate } = require('../../lib/i18n');
+
+/**
+ * Gives an error of lib/ that carries err.i18n = { key, tokens } its message in
+ * the user's language. The same error object comes back (not the copy that
+ * localizeError makes), so its class stays: the pairing timeout is still a
+ * PairingTimeout. Other errors come back as they are.
+ */
+function localized(homey, err) {
+  if (err && err.i18n && typeof err.i18n.key === 'string') {
+    err.message = translate(homey, err.i18n.key, err.i18n.tokens, err.message);
+  }
+  return err;
+}
 
 class JuraMachineDriver extends Driver {
 
@@ -22,6 +36,11 @@ class JuraMachineDriver extends Driver {
    *     rather than the generic list_devices/add_devices templates.
    */
   async onPair(session) {
+    // ", experimental, untested" in the user's language, behind the label of a
+    // model that has not been run on a real machine (lib/models.js). The log
+    // lines below keep the English label.
+    const experimentalSuffix = () =>
+      translate(this.homey, 'pair.experimental_suffix', undefined, ', experimental, untested');
     let discovered = [];
     let selectedMachine = null;
     // The client of the pairing that is running: client.pair waits up to 60 s
@@ -46,7 +65,7 @@ class JuraMachineDriver extends Driver {
         );
       }
       return discovered.map((m) => {
-        const model = models.modelForArticle(m.articleNumber);
+        const model = models.modelForArticle(m.articleNumber, experimentalSuffix());
         return {
           address: m.address,
           name: m.name || m.hwId || m.address,
@@ -65,7 +84,7 @@ class JuraMachineDriver extends Driver {
 
     // Available for the pair view's manual-picker fallback when a
     // machine's article number isn't recognised.
-    session.setHandler('list_models', async () => models.listModels());
+    session.setHandler('list_models', async () => models.listModels(experimentalSuffix()));
 
     // start.html calls this the moment the user taps a machine, then
     // navigates to the connect view -- storing the pick here (rather
@@ -83,9 +102,15 @@ class JuraMachineDriver extends Driver {
       const found = discovered.find((m) => m.address === selected.address);
       // Not one of the machines the scan found: the address was typed in
       // (start.html's manual field), so it must be one on the local network.
-      if (!found) assertLocalAddress(selected.address);
+      if (!found) {
+        try {
+          assertLocalAddress(selected.address);
+        } catch (err) {
+          throw localized(this.homey, err);
+        }
+      }
       selectedMachine = found
-        ? { ...found, detectedModel: models.modelForArticle(found.articleNumber) }
+        ? { ...found, detectedModel: models.modelForArticle(found.articleNumber, experimentalSuffix()) }
         : selected;
       return true;
     });
@@ -107,12 +132,14 @@ class JuraMachineDriver extends Driver {
     session.setHandler('pair', async ({ manualProfileCode, pin } = {}) => {
       if (activeClient) await activeClient.close().catch(() => {});
       const machine = selectedMachine;
-      if (!machine) throw new Error('No machine selected, please go back and pick one');
+      if (!machine) throw new Error(translate(this.homey, 'pair.no_machine', undefined, 'No machine selected, please go back and pick one'));
 
       const profileCode =
         manualProfileCode || (machine.detectedModel && machine.detectedModel.profileCode);
       if (!profileCode) {
-        throw new Error('No machine profile selected. Please pick one from the list');
+        throw new Error(
+          translate(this.homey, 'pair.no_profile', undefined, 'No machine profile selected. Please pick one from the list')
+        );
       }
       const profile = models.getProfile(profileCode);
       const connId = JuraClient.randomConnId();
@@ -130,25 +157,41 @@ class JuraMachineDriver extends Driver {
 
       try {
         activeClient = client;
-        const result = await client.pair(60000, (msg) => {
-          session.emit('prompt', msg).catch(() => {});
+        const result = await client.pair(60000, (msg, info) => {
+          // The seconds come from the client, which words the English text.
+          const text =
+            info && typeof info.seconds === 'number'
+              ? translate(this.homey, 'pair.prompt', { seconds: info.seconds }, msg)
+              : msg;
+          session.emit('prompt', text).catch(() => {});
         });
         if (result.state !== 'CORRECT') {
-          const err = new Error(`Pairing rejected by machine: ${result.state}`);
+          // Every language keeps the state in the text: connect.html looks for
+          // WRONG_PIN in it to show the PIN prompt.
+          const err = new Error(
+            translate(this.homey, 'pair.rejected', { state: result.state }, 'Pairing rejected by machine: __state__')
+          );
           err.handshakeState = result.state;
           throw err;
         }
         if (!client.authHash) {
           if (result.hashLength !== undefined) {
             throw new Error(
-              `Machine accepted pairing but sent an unusable token (length ${result.hashLength}). Please report this.`
+              translate(
+                this.homey,
+                'pair.unusable_token',
+                { length: result.hashLength },
+                'Machine accepted pairing but sent an unusable token (length __length__). Please report this.'
+              )
             );
           }
-          throw new Error('Machine accepted pairing but returned no auth hash. Please retry.');
+          throw new Error(
+            translate(this.homey, 'pair.no_auth_hash', undefined, 'Machine accepted pairing but returned no auth hash. Please retry.')
+          );
         }
         return {
           address: machine.address,
-          name: machine.name || 'Jura Coffee Machine',
+          name: machine.name || translate(this.homey, 'pair.device_name', undefined, 'Jura Coffee Machine'),
           connId,
           authHash: client.authHash,
           // Persisted so every later reconnect (device.js's _buildClient)
@@ -169,10 +212,17 @@ class JuraMachineDriver extends Driver {
         if (isMachineClosedError(err)) {
           this.error('Pair: the machine ended the connection:', err.message);
           throw new Error(
-            'The machine ended the connection during pairing. Confirm the Connect prompt on the machine, close the J.O.E. app if it is connected, and try again.'
+            translate(
+              this.homey,
+              'pair.connection_ended',
+              undefined,
+              'The machine ended the connection during pairing. Confirm the Connect prompt on the machine, close the J.O.E. app if it is connected, and try again.'
+            )
           );
         }
-        throw err;
+        // The timeout of the handshake carries err.i18n (lib/juraClient.js);
+        // any other error comes back as it is.
+        throw localized(this.homey, err);
       } finally {
         if (activeClient === client) activeClient = null;
         await client.close().catch(() => {});

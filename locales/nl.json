@@ -29,6 +29,45 @@
     "pin_rejected": "Die pincode is niet geaccepteerd. Controleer hem in de J.O.E.-app en probeer het opnieuw.",
     "choose_model": "Kies het model van je machine",
     "no_machine": "Geen machine geselecteerd, ga terug en kies er een",
-    "pin_comma": "Een pincode mag geen komma bevatten."
+    "pin_comma": "Een pincode mag geen komma bevatten.",
+    "no_profile": "Geen machineprofiel gekozen. Kies er een uit de lijst",
+    "rejected": "De machine heeft het koppelen geweigerd: __state__",
+    "unusable_token": "De machine accepteerde het koppelen, maar stuurde een onbruikbaar token (lengte __length__). Meld dit alsjeblieft.",
+    "no_auth_hash": "De machine accepteerde het koppelen, maar stuurde geen authenticatiehash terug. Probeer het opnieuw.",
+    "connection_ended": "De machine heeft de verbinding tijdens het koppelen verbroken. Bevestig de Connect-melding op de machine, sluit de J.O.E.-app als die verbonden is en probeer het opnieuw.",
+    "prompt": "De koffiemachine zou een \"Connect\"-melding moeten tonen. Bevestig die op het display van de machine zelf (de knop verschilt per model: vaak OK of het vinkje, bij sommige modellen de bonenknop). Je hebt daar maximaal __seconds__ seconden voor.",
+    "timeout": "Geen antwoord van de machine binnen __ms__ ms. Heb je het koppelen op de machine bevestigd?",
+    "timeout_short": "Geen antwoord van de machine binnen __ms__ ms.",
+    "experimental_suffix": ", experimenteel, ongetest"
+  },
+  "address": {
+    "not_local": "Dat is geen adres op het lokale netwerk. Voer het IPv4-adres van de machine op je thuisnetwerk in, zonder spaties of voorloopnullen, bijvoorbeeld 192.168.1.50."
+  },
+  "tile": {
+    "switched_off": "De machine is uitgeschakeld.",
+    "no_status": "Geen status van de machine.",
+    "unreachable": "De machine lijkt uit te staan of niet bereikbaar te zijn op het netwerk.",
+    "connection_ended": "De machine heeft de verbinding verbroken. Sluit de J.O.E.-app als die met de machine verbonden is; Homey probeert automatisch opnieuw te verbinden.",
+    "no_answer": "De machine antwoordde niet bij het verbinden. Sluit de J.O.E.-app als die met de machine verbonden is; Homey probeert automatisch opnieuw te verbinden.",
+    "handshake_rejected": "Verbinding geweigerd door de machine (__state__). Verwijder het apparaat en koppel het opnieuw als dit blijft gebeuren."
+  },
+  "brew": {
+    "off_blocked": "Deze machine kan niet op afstand worden uitgezet: druk op de aan/uit-knop op de machine zelf.",
+    "on_blocked": "Deze machine kan niet op afstand worden aangezet: druk op de aan/uit-knop op de machine zelf.",
+    "no_double_espresso": "Deze machine heeft geen 2x espresso.",
+    "no_double_coffee": "Deze machine heeft geen 2x koffie.",
+    "guard_switching_off": "De machine schakelt uit, dus deze zetopdracht is niet verstuurd.",
+    "guard_attention": "De machine heeft aandacht nodig (__alarms__), dus deze zetopdracht is niet verstuurd. Los het op en probeer het opnieuw.",
+    "guard_not_ready": "De machine is nog niet klaar (__alarms__), dus deze zetopdracht is niet verstuurd. Probeer het zo meteen opnieuw.",
+    "busy_phase": "De machine is bezig (een drankje, een spoeling of een programma loopt), dus deze zetopdracht is niet verstuurd. Probeer het opnieuw als het klaar is.",
+    "busy": "De machine is bezig (een drankje of een spoeling loopt), dus deze zetopdracht is niet verstuurd. Probeer het opnieuw als het klaar is.",
+    "ground_coffee_only": "Gemalen koffie is alleen beschikbaar voor koffie en espresso op de Jura C3. Er is niets verstuurd.",
+    "no_reply": "De machine reageerde niet binnen __seconds__ seconden op de zetopdracht. Misschien kwam hij net uit de energiespaarstand: controleer eerst de machine, zodat je geen tweede drankje krijgt.",
+    "refused": "De machine weigerde de zetopdracht (antwoord: __reply__). Misschien is hij bezig of heeft hij aandacht nodig: controleer water, bonen en de lekbak.",
+    "dropped": "De verbinding met de machine viel weg tijdens de zetopdracht. Controleer of het zetten is begonnen voordat je het opnieuw probeert.",
+    "deadline_retry": "Deze zetopdracht is niet verstuurd: de machine was binnen __seconds__ seconden niet bereikbaar. Probeer het opnieuw.",
+    "deadline_check": "Deze zetopdracht is niet verstuurd: de machine was binnen __seconds__ seconden niet bereikbaar. Misschien wordt er al een ander drankje gezet: controleer de machine voor je het opnieuw probeert.",
+    "dropped_before_retry": "De verbinding met de machine viel weg voordat deze zetopdracht werd verstuurd, dus die is niet bij de machine aangekomen. Probeer het opnieuw.",
+    "dropped_before_check": "De verbinding met de machine viel weg voordat deze zetopdracht werd verstuurd. Misschien wordt er al een ander drankje gezet: controleer de machine voor je het opnieuw probeert."
   }
 }
