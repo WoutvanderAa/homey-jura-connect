@@ -43,13 +43,16 @@ const EMPTY_MODEL_LIMIT = 3;
 const EMPTY_MODEL_TEXT = 'The dongle reports no machine model, so it cannot be read. Trying again in 15 minutes';
 
 // This many results in a row of the same kind that cannot be used (not ready, a percentage
-// out of range) switch that statistics mode off for this run. A good read starts the count
-// over. BLE_STATS_KEYED is not in the list on purpose (plan F1): a first percentage can equal
-// the key byte by chance, so a match may withhold the values of that round, but a false
-// positive must never switch the mode off. KEYED does not count, and does not break a count
-// of another code either.
+// out of range) switch that statistics mode off for STATS_RETRY_MS (see _statsAsk). A good
+// read starts the count over. BLE_STATS_KEYED is not in the list on purpose (plan F1): a
+// first percentage can equal the key byte by chance, so a match may withhold the values of
+// that round, but a false positive must never switch the mode off. KEYED does not count,
+// and does not break a count of another code either.
 const STATS_STREAK_LIMIT = 2;
 const STREAK_WORDS = { BLE_STATS_NOT_READY: 'NotReady', BLE_STATS_INVALID: 'Invalid' };
+// A mode that a streak switched off is asked again in the first statistics round after
+// this time. The structural ones (UNTRACKED, UNSUPPORTED) stay off for the run.
+const STATS_RETRY_MS = 30 * 60000;
 
 // A brew total of 0, above this, or below the last one that was accepted is not
 // believed (AlexxIT does the same): the stored value stays.
@@ -185,11 +188,16 @@ class JuraMachineBleDevice extends Device {
     // True: the next statistics round is skipped (set after a timeout in a statistics step
     // or a close that failed, used up when a round would run, see _succeeded).
     this._skipStatsNext = false;
-    // Why a statistics mode is not asked for any more, as a word (totalUntracked,
+    // Why a statistics mode is not asked for now, as a word (totalUntracked,
     // totalUnsupported, totalNotReady, maintenanceUnsupported, maintenanceNotReady,
-    // maintenanceInvalid), or null. In memory only: it starts over with
-    // the next run of the app. UNSUPPORTED is not final: measurement plan 5 decides.
+    // maintenanceInvalid), or null. A word of a streak (NotReady, Invalid) lasts
+    // STATS_RETRY_MS, Untracked and Unsupported last the run. In memory only: it starts
+    // over with the next run of the app. UNSUPPORTED is not final: measurement plan 5
+    // decides.
     this._statsOff = { total: null, maintenance: null };
+    // The Date.now() at which a streak switched that mode off; null for a mode that is
+    // on, or that is off for the run.
+    this._statsOffAt = { total: null, maintenance: null };
     // Per mode the code of the last unusable result and how many in a row (STATS_STREAK_LIMIT).
     this._streak = { total: { code: null, count: 0 }, maintenance: { code: null, count: 0 } };
     // The last accepted brew total: the store, as a number (nothing else is stored).
@@ -380,10 +388,12 @@ class JuraMachineBleDevice extends Device {
   }
 
   /**
-   * A poll that failed. A no-go (isNoGo, on the code) makes the device unavailable at
-   * once, with the text of the code, and the next poll waits NO_GO_BACKOFF_MS. So does
-   * the EMPTY_MODEL_LIMIT-th BLE_EMPTY_MODEL in a row, with a text of its own. Any other
-   * failure counts, and the device only turns unavailable at POLL_FAIL_THRESHOLD
+   * A poll that failed. A no-go (isNoGo, on the code: not paired, P Mode not writable)
+   * makes the device unavailable at once, with the text of the code, and the next poll
+   * waits NO_GO_BACKOFF_MS. So does the EMPTY_MODEL_LIMIT-th BLE_EMPTY_MODEL in a row,
+   * with a text of its own. Any other failure counts, BLE_NO_MFR_DATA (an advertisement
+   * without usable manufacturer data) included: the next poll comes after
+   * POLL_INTERVAL_MS, and the device only turns unavailable at POLL_FAIL_THRESHOLD
    * consecutive failures. Returns the time to the next poll. The user message is fixed
    * text per code.
    */
@@ -418,12 +428,13 @@ class JuraMachineBleDevice extends Device {
    * the brew total (mode 1, proven), then the maintenance percentages (mode 8, an
    * assumption, plan O6). A step that fails does not fail the poll. When it has ended
    * the session (NOT_READY and TIMEOUT do), the rest of the round is left out: there is
-   * no link to ask on. A mode that is off (see _statsFailed) is not asked for. Never throws.
+   * no link to ask on. A mode that is off (see _statsFailed) is not asked for, until
+   * _statsAsk says that its time is up. Never throws.
    */
   async _readStatistics() {
     const client = this._client;
     try {
-      if (this._statsOff.total === null) {
+      if (this._statsAsk('total')) {
         try {
           await this._acceptTotal(await client.readTotalBrewCount());
           this._statsGood('total');
@@ -432,7 +443,7 @@ class JuraMachineBleDevice extends Device {
         }
       }
       if (!client.connected) return;
-      if (this._statsOff.maintenance === null) {
+      if (this._statsAsk('maintenance')) {
         try {
           await this._setValues(maintenanceCapabilities(await client.readMaintenancePercent()));
           this._statsGood('maintenance');
@@ -445,6 +456,24 @@ class JuraMachineBleDevice extends Device {
     }
   }
 
+  /**
+   * Whether this round asks a mode. A mode that a streak switched off is on again from
+   * the first round after STATS_RETRY_MS, and its streak starts over (as after a good
+   * read), so it takes STATS_STREAK_LIMIT results of the same kind in a row again to
+   * switch it off for another STATS_RETRY_MS. A mode without a time is off for the run.
+   * It is only called where the round would ask, so a round that is skipped, or that
+   * ends before the mode, leaves the word as it is.
+   */
+  _statsAsk(which) {
+    if (this._statsOff[which] === null) return true;
+    const at = this._statsOffAt[which];
+    if (at === null || Date.now() - at < STATS_RETRY_MS) return false;
+    this._statsOff[which] = null;
+    this._statsOffAt[which] = null;
+    this._statsGood(which);
+    return true;
+  }
+
   /** A good read of a mode starts its count of unusable results over. */
   _statsGood(which) {
     this._streak[which] = { code: null, count: 0 };
@@ -453,16 +482,19 @@ class JuraMachineBleDevice extends Device {
   /**
    * What a failed statistics step means, on the code of the error:
    *  - BLE_STATS_NOT_READY and BLE_STATS_INVALID (a percentage out of range): the mode is
-   *    off for this run after STATS_STREAK_LIMIT of the same kind in a row, and not before.
-   *    Another kind restarts the count, a good read clears it (see _statsGood), and any
-   *    other code leaves it alone. Before that the next statistics round asks again;
+   *    off for STATS_RETRY_MS after STATS_STREAK_LIMIT of the same kind in a row, and not
+   *    before. At the retry the count starts over (see _statsAsk), so it takes
+   *    STATS_STREAK_LIMIT of the same kind in a row again. Another kind restarts the
+   *    count, a good read clears it (see _statsGood), and any other code leaves it
+   *    alone. Before that the next statistics round asks again;
    *  - BLE_STATS_KEYED (the maintenance data starts with the key byte): only this round
    *    has no values. It is not in the count, so it does not switch the mode off and it
    *    does not interrupt a count of another kind (plan F1: it can be a percentage that
    *    equals the key);
-   *  - BLE_STATS_UNTRACKED: the machine keeps no brew total, so it is off at once;
-   *  - BLE_STATS_UNSUPPORTED: that mode is off at once (not final: measurement plan 5
-   *    decides);
+   *  - BLE_STATS_UNTRACKED: the machine keeps no brew total, so it is off at once, for
+   *    the run;
+   *  - BLE_STATS_UNSUPPORTED: that mode is off at once, for the run (not final:
+   *    measurement plan 5 decides);
    *  - BLE_TIMEOUT: the next statistics round is skipped;
    *  - anything else (a lost link, a key that does not match): the next poll connects
    *    again.
@@ -480,7 +512,10 @@ class JuraMachineBleDevice extends Device {
       const streak = this._streak[which];
       streak.count = streak.code === code ? streak.count + 1 : 1;
       streak.code = code;
-      if (streak.count >= STATS_STREAK_LIMIT) this._statsOff[which] = `${which}${STREAK_WORDS[code]}`;
+      if (streak.count >= STATS_STREAK_LIMIT) {
+        this._statsOff[which] = `${which}${STREAK_WORDS[code]}`;
+        this._statsOffAt[which] = Date.now();
+      }
     } else if (code === 'BLE_TIMEOUT') {
       this._skipStatsNext = true;
     }
@@ -578,10 +613,11 @@ class JuraMachineBleDevice extends Device {
    * previous health line, except `close` (why the last session ended: `client` when
    * the client closed it itself, which is what every good poll does, `peer` when the
    * dongle dropped the link, otherwise the code of the failure), `total` (the last
-   * brew total that was accepted) and `statsOff` (the modes that are not asked for any
-   * more in this run, with the reason, see _statsOff). The figures are the sums of takeStats() of the polls,
-   * and the longest heartbeat gap is the largest of them. Only numbers, codes and
-   * fixed words. Never throws: a problem with this line must not break polling.
+   * brew total that was accepted) and `statsOff` (the modes that are not asked for now,
+   * with the reason: for the run, or until the retry, see _statsOff and _statsAsk). The
+   * figures are the sums of takeStats() of the polls, and the longest heartbeat gap is
+   * the largest of them. Only numbers, codes and fixed words. Never throws: a problem
+   * with this line must not break polling.
    */
   _logHealth() {
     try {
