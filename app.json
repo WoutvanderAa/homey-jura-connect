@@ -1,6 +1,6 @@
 {
   "id": "nl.brokebyte.juraconnect",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "compatibility": ">=5.0.0",
   "platforms": [
     "local"
@@ -12,9 +12,9 @@
     "de": "Jura Connect"
   },
   "description": {
-    "en": "Your Jura coffee machine, fully local: no cloud, no account.",
-    "nl": "Je Jura-koffiemachine, volledig lokaal: geen cloud, geen account.",
-    "de": "Deine Jura-Kaffeemaschine, komplett lokal: keine Cloud, kein Konto."
+    "en": "Your Jura coffee machine with WiFi Connect, fully local: no cloud, no account.",
+    "nl": "Je Jura-koffiemachine met WiFi Connect, volledig lokaal: geen cloud, geen account.",
+    "de": "Deine Jura-Kaffeemaschine mit Wi-Fi Connect, komplett lokal: keine Cloud, kein Konto."
   },
   "category": [
     "appliances"

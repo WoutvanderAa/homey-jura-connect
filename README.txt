@@ -1,5 +1,3 @@
-Jura Connect brings your Jura coffee machine into Homey, as long as it has the WiFi Connect module fitted. Everything runs locally on your own network: no cloud, no Jura account, and no dependency on the internet being up.
+Jura Connect brings your Jura coffee machine into Homey through the Jura WiFi Connect dongle; the Bluetooth Smart Connect dongle is not supported. Everything stays on your own network, without a cloud or a Jura account. Homey sees whether the machine is ready, needs water or beans or has a full drip tray, and tracks cleaning, filter and descaling as percentages, so a flow can remind you in time.
 
-Once paired, Homey can read your machine's live status (ready, heating up, needs water or beans, tray full) and brew your favourite coffee, espresso or cappuccino as part of a flow. Start your first cup automatically when your alarm goes off, or get a warning the moment the machine needs attention, without ever picking up your phone.
-
-The app ships with product data for a wide range of Jura models, so pairing usually recognises your machine automatically.
+From a flow, brew any drink your machine offers, with strength, amount, milk time and temperature where the machine allows it, or brew up to 10 cups in a row. Switching the machine on or off from Homey is not possible, because the dongle ignores that command. The app includes the 72 Jura models from the J.O.E. app's machine list; models that no owner has confirmed yet are marked experimental. Independent project, not affiliated with Jura.
