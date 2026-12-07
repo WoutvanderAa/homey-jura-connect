@@ -22,7 +22,9 @@ This has not been checked on every machine model yet.
 ### Ground coffee (C3, experimental)
 
 On the Jura C3 (EF1089), the strength list for Coffee and Espresso also has "Ground coffee".
-The app then sends the normal recipe for that product with the strength byte set to 00, which is how Jura's own app is believed to ask for ground coffee; this has not been tested on a real machine yet.
+The app then sends the normal recipe for that product with the strength byte set to 00, which is how Jura's own app is believed to ask for ground coffee.
+A C3 owner tested coffee with ground coffee: the machine asked for ground coffee, brewed the cup after confirming, and went back to beans by itself (see [GitHub issue #5](https://github.com/WoutvanderAa/homey-jura-connect/issues/5)).
+Espresso with ground coffee has not been tested yet.
 The machine should ask you to add the ground coffee and wait until you confirm on the machine.
 Only add ground coffee when the machine asks for it. If it grinds beans instead, add nothing for that cup.
 Ground coffee is not offered in "Brew a product several times": every cup needs someone at the machine.

@@ -14,18 +14,16 @@ to it directly over your home network. Fully local: no cloud, no Jura account. A
 You need a Jura machine with the WiFi Connect dongle, already set up on your network with Jura's
 J.O.E. app.
 
-- Live version (0.13.1): **https://homey.app/a/nl.brokebyte.juraconnect/**
-- Test version (0.16.x, has the newest features): **https://homey.app/a/nl.brokebyte.juraconnect/test/**
+- Live version (0.15.4): **https://homey.app/a/nl.brokebyte.juraconnect/**
+- Test version (0.16.0, has the newest features): **https://homey.app/a/nl.brokebyte.juraconnect/test/**
 
 This README describes the test version. Not in the live version yet, among other things:
 
-- The "Machine became ready to brew" trigger, the "Machine is / isn't ready to brew" condition and
-  the "Cleaning finished" and "Descaling finished" triggers
-- The brew series cards: "Brew a product several times", "Stop the brew series" and "A brew series
-  ended", and the amount in ml on the brew cards
-- The "Brew 2x espresso" and "Brew 2x coffee" buttons
-- The brew checks and their setting, "Do not brew while the machine reports an alarm"
-- Homey's own "Turned on", "Turned off" and "Is turned on" cards, and the C3 as a confirmed model
+- "Milk (seconds)" and "Temperature" on the cards "Brew a product" and "Brew a product several times"
+- "Ground coffee" as strength for coffee and espresso on the C3 (experimental)
+- The settings "2x Coffee (ml)" and "2x Espresso (ml)" for the 2x buttons
+- German, with messages and pairing screens in the language of your Homey
+- Diagnostics reports that show the model, article number and firmware of your machine
 
 ## Supported models
 
@@ -137,7 +135,7 @@ the list yet), or model verification. Including a Homey diagnostics report ID he
 
 The model forms ask for the firmware, article number (art.) and hwId. You find them under each
 machine on the Homey pairing screen (already paired? Add the device again and stop at the list).
-A diagnostics report from Jura Connect 0.15.7 or later contains them too, so the report ID is then enough.
+A diagnostics report from Jura Connect 0.16.0 or later contains them too, so the report ID is then enough.
 Copy only those three, not the address. Added by IP address? Write "not found" for the hwId in the [Model request form](https://github.com/WoutvanderAa/homey-jura-connect/issues/new?template=model_request.yml)
 and leave it empty in the model verification form.
 
