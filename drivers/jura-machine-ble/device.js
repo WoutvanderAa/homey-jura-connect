@@ -10,8 +10,8 @@ const { statusCapabilities, maintenanceCapabilities } = require('../../lib/statu
 
 // How often to poll the dongle. Every poll is one Bluetooth session (plan A2:
 // connect, read, close), so this is much longer than the 10 s of the WiFi
-// device: a connect costs at least 5 s on Homey (find() scans when the
-// peripheral is not in its cache).
+// device: a connect costs about 5 s on Homey, the GATT discovery after the link
+// is up (median 4.85 s in a tester's log); find() itself is a cache hit.
 const POLL_INTERVAL_MS = 60000;
 
 // The first poll comes this long after init, not at once.
@@ -210,6 +210,14 @@ class JuraMachineBleDevice extends Device {
     this._healthPolls = { ok: 0, fail: 0, nogo: 0 };
     this._healthStats = emptyHealthStats();
     this._lastHealthAt = Date.now();
+    // Since init, never reset with the health window: seq, cum and upMin on the health
+    // line. _healthStandby is of the window (standbyPolls); _lastStatusSig is the last
+    // standby and alert set that got a status line.
+    this._initAt = this._lastHealthAt;
+    this._healthSeq = 0;
+    this._cumPolls = { ok: 0, fail: 0, nogo: 0 };
+    this._healthStandby = 0;
+    this._lastStatusSig = null;
 
     // Read-only, in both directions. `setable: false` in the manifest is not
     // confirmed in the Homey docs, so the listener refuses as well, which is
@@ -354,14 +362,17 @@ class JuraMachineBleDevice extends Device {
   /**
    * The status was read: set the capabilities and the warning, the device is
    * available, and in a statistics round read the statistics. The statistics
-   * can fail without failing the poll: the status was fine. Never throws.
+   * can fail without failing the poll: the status was fine. Writes one `status` line on
+   * the first good poll and on a change of standby or alert names. Never throws.
    */
   async _succeeded(status) {
     try {
       this._okPolls += 1;
       this._pollFailCount = 0;
       this._healthPolls.ok += 1;
+      this._cumPolls.ok += 1;
       const { values, warning } = statusCapabilities(status);
+      this._noteStatus(!values.onoff, status.activeAlerts);
       await this._setValues(values);
       if (warning !== null) await this.setWarning(warning).catch(this.error);
       else await this.unsetWarning().catch(this.error);
@@ -378,6 +389,22 @@ class JuraMachineBleDevice extends Device {
       }
     } catch (err) {
       this.error('Handling the status failed:', safeText(err));
+    }
+  }
+
+  // One `status` line on the first good poll and when standby or the set of active alert
+  // names changes (names of our own profile, never bytes). Its own try/catch: a log
+  // problem must not fail a good poll.
+  _noteStatus(standby, alerts) {
+    try {
+      if (standby) this._healthStandby += 1;
+      const names = Array.isArray(alerts) ? [...new Set(alerts.map(String))].sort() : [];
+      const sig = `${standby}|${names.join(',')}`;
+      if (sig === this._lastStatusSig) return;
+      this._lastStatusSig = sig;
+      this.log(clipText(redactBle(`status standby=${standby} alerts=${names.length > 0 ? names.join(',') : 'none'}`), 300));
+    } catch (err) {
+      this.error('Status line failed:', safeText(err));
     }
   }
 
@@ -405,6 +432,7 @@ class JuraMachineBleDevice extends Device {
       return this._noGo(code, EMPTY_MODEL_TEXT);
     }
     this._healthPolls.fail += 1;
+    this._cumPolls.fail += 1;
     this._pollFailCount += 1;
     this.error(`Poll failed (count ${this._pollFailCount}, threshold ${POLL_FAIL_THRESHOLD}) code=${code}`);
     if (this._pollFailCount >= POLL_FAIL_THRESHOLD) {
@@ -415,6 +443,7 @@ class JuraMachineBleDevice extends Device {
 
   async _noGo(code, text) {
     this._healthPolls.nogo += 1;
+    this._cumPolls.nogo += 1;
     this.error(`Poll failed code=${code}: no new try for ${NO_GO_BACKOFF_MS / 60000} minutes`);
     await this.setUnavailable(text).catch(this.error);
     return NO_GO_BACKOFF_MS;
@@ -608,16 +637,18 @@ class JuraMachineBleDevice extends Device {
    *   health polls=ok:N,fail:N,nogo:N connects=N gattOps=N gattErrors=N timeouts=N
    *   closeFailures=N lateConnects=N heartbeats=N hbMissed=N hbMaxGapMs=N statsPolls=N
    *   statsRuns=N close=client|peer|CODE total=N|none statsOff=none|word,word
+   *   seq=N cum=ok:N,fail:N,nogo:N upMin=N standbyPolls=N
    *
-   * (one line; broken here for width). Everything counts the time since the
-   * previous health line, except `close` (why the last session ended: `client` when
-   * the client closed it itself, which is what every good poll does, `peer` when the
-   * dongle dropped the link, otherwise the code of the failure), `total` (the last
-   * brew total that was accepted) and `statsOff` (the modes that are not asked for now,
-   * with the reason: for the run, or until the retry, see _statsOff and _statsAsk). The
-   * figures are the sums of takeStats() of the polls, and the longest heartbeat gap is
-   * the largest of them. Only numbers, codes and fixed words. Never throws: a problem
-   * with this line must not break polling.
+   * (one line; broken here for width). `seq`, `cum` and `upMin` count since device
+   * init and are never reset with the window; `standbyPolls` counts the window.
+   * Everything else counts the time since the previous health line, except `close` (why
+   * the last session ended: `client` when the client closed it itself, which is what
+   * every good poll does, `peer` when the dongle dropped the link, otherwise the code of
+   * the failure), `total` (the last brew total that was accepted) and `statsOff` (the
+   * modes that are not asked for now, with the reason: for the run, or until the retry,
+   * see _statsOff and _statsAsk). The figures are the sums of takeStats() of the polls,
+   * and the longest heartbeat gap is the largest of them. Only numbers, codes and fixed
+   * words. Never throws: a problem with this line must not break polling.
    */
   _logHealth() {
     try {
@@ -628,6 +659,10 @@ class JuraMachineBleDevice extends Device {
       const stats = this._healthStats;
       this._healthPolls = { ok: 0, fail: 0, nogo: 0 };
       this._healthStats = emptyHealthStats();
+      const standbyPolls = this._healthStandby;
+      this._healthStandby = 0;
+      this._healthSeq += 1;
+      const cum = this._cumPolls;
       const reason = this._client.lastCloseReason;
       let close = 'none';
       if (reason) close = reason.step === 'close' ? 'client' : reason.step === 'disconnect' ? 'peer' : codeOf(reason);
@@ -638,7 +673,8 @@ class JuraMachineBleDevice extends Device {
           `closeFailures=${stats.closeFailures} lateConnects=${stats.lateConnects} heartbeats=${stats.heartbeats} ` +
           `hbMissed=${stats.hbMissed} hbMaxGapMs=${stats.hbMaxGapMs} statsPolls=${stats.statsPolls} statsRuns=${stats.statsRuns} ` +
           `close=${close} total=${this._lastTotal === null ? 'none' : this._lastTotal} ` +
-          `statsOff=${off.length > 0 ? off.join(',') : 'none'}`
+          `statsOff=${off.length > 0 ? off.join(',') : 'none'} ` +
+          `seq=${this._healthSeq} cum=ok:${cum.ok},fail:${cum.fail},nogo:${cum.nogo} upMin=${Math.floor((now - this._initAt) / 60000)} standbyPolls=${standbyPolls}`
       ));
     } catch (err) {
       this.error('Health line failed:', safeText(err));
