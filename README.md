@@ -111,8 +111,8 @@ Details: [docs/flow-cards.md](docs/flow-cards.md#settings).
 
 - After the machine's own auto-off timer kicks in, the dongle is unreachable too and cannot be woken
   remotely. Switch the machine on.
-- Remote on/off is not possible: the dongle ignores that command, so the tile toggle and Homey's own
-  cards for switching it on and off are refused with a message.
+- Remote on/off is not possible: the tile toggle and Homey's own cards for switching it on and off
+  are refused with a message. Use the power button on the machine.
 - By default a brew is not sent while the machine is busy, needs attention, is not ready yet or is
   switching off. The tile or flow card says why, see [docs/flow-cards.md](docs/flow-cards.md#brew-checks).
 - A brew that is already running cannot be aborted from Homey. "Stop the brew series" only stops the

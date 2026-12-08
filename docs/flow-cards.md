@@ -111,7 +111,7 @@ The maintenance "crossed above" triggers have a "Percent" token. The ready and f
 
 The on/off switch is read-only and follows the machine, so Homey's own "Turned off", "Turned on" and "Is turned on" cards work.
 When you switch the machine off, it goes to off and the tile becomes unavailable with "The machine is switched off." It goes back to on as soon as the machine answers again. A lost connection without that announcement leaves it as it is.
-Switching the machine on or off from Homey (the toggle on the tile, or Homey's own cards for switching on and off) is refused with a message: the dongle ignores that command.
+Switching the machine on or off from Homey (the toggle on the tile, or Homey's own cards for switching on and off) is refused with a message. Use the power button on the machine.
 
 ### Needs attention
 
