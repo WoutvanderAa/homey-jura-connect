@@ -15,7 +15,7 @@ You need a Jura machine with the WiFi Connect dongle, already set up on your net
 J.O.E. app.
 
 - Live version (0.15.4): **https://homey.app/a/nl.brokebyte.juraconnect/**
-- Test version (0.16.0, has the newest features): **https://homey.app/a/nl.brokebyte.juraconnect/test/**
+- Test version (0.16.1, has the newest features): **https://homey.app/a/nl.brokebyte.juraconnect/test/**
 
 This README describes the test version. Not in the live version yet, among other things:
 
